@@ -69,6 +69,14 @@ pub struct Document {
     /// characters where nothing else fits. Typst's `par.overflow-wrap`, which
     /// diaryx-org's fork adds.
     pub overflow_wrap: Option<String>,
+    /// How a footnote's call is labelled: `"counted"` (the default), the
+    /// number Typst counts, or `"written"`, the label the source gives it
+    /// (`[^1a]` is `1a`), as the editor shows it. Written, a label in a
+    /// paragraph that opens with the same number is the rest of it: in
+    /// verse 1, `1a` is `a`, the verse number on the line saying which
+    /// verse, as a study edition's page does. The note at the foot of the
+    /// page is labelled the same.
+    pub footnote_labels: Option<String>,
     /// One of the templates twig-export ships (`crate::templates`) by its
     /// name, or a template package by its spec, which sets the page and
     /// styles every element. With one, `paper`, `margin`, `font` and `size`
@@ -161,6 +169,7 @@ impl Default for Document {
             leading: None,
             align: None,
             overflow_wrap: None,
+            footnote_labels: None,
             template: None,
             template_meta: None,
             meta: BTreeMap::new(),
@@ -196,6 +205,7 @@ impl Document {
             "size" => self.size.clone()?,
             "leading" => self.leading.clone()?,
             "overflow-wrap" => self.overflow_wrap.clone()?,
+            "footnote-labels" => self.footnote_labels.clone()?,
             "template" => self.template.clone()?,
             "layout" => self.layout.clone()?,
             "lang" => self.lang.clone()?,
@@ -218,6 +228,7 @@ pub const DOC_FIELD_NAMES: &[&str] = &[
     "size",
     "leading",
     "overflow-wrap",
+    "footnote-labels",
     "template",
     "layout",
     "lang",

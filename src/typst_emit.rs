@@ -72,6 +72,14 @@ struct Cx<'a> {
     res: &'a Resolved,
     words: Option<&'a RefCell<Vec<Word>>>,
     kept: Option<&'a Kept<'a>>,
+    /// A footnote's call is labelled as the source writes it
+    /// ([`crate::config::Document::footnote_labels`]).
+    written_labels: bool,
+}
+
+/// Whether `cfg` labels footnote calls as the source writes them.
+fn written_labels(cfg: &Config) -> bool {
+    cfg.document.footnote_labels.as_deref() == Some("written")
 }
 
 /// What [`emit_words`] keeps beside the words: the host's hooks, the files
@@ -196,6 +204,7 @@ impl<'a> Cx<'a> {
             res: self.res,
             words: None,
             kept: None,
+            written_labels: self.written_labels,
         }
     }
 
@@ -346,6 +355,7 @@ pub fn emit(doc: &Doc, cfg: &Config, resolved: &Resolved) -> String {
         res: resolved,
         words: None,
         kept: None,
+        written_labels: written_labels(cfg),
     };
     let mut out = template_source(cfg);
     preamble(&mut out, cfg, resolved);
@@ -383,6 +393,7 @@ pub fn emit_words(doc: &Doc, cfg: &Config, resolved: &Resolved, hooks: &dyn Hook
         res: resolved,
         words: Some(&words),
         kept: Some(&kept),
+        written_labels: written_labels(cfg),
     };
     let mut out = template_source(cfg);
     let _ = writeln!(out, "#let {TEMPLATE}({WORDS}) = [");
@@ -508,6 +519,12 @@ fn preamble(out: &mut String, cfg: &Config, resolved: &Resolved) {
         let _ = writeln!(out, "#set document(title: {})", quote(title));
     }
 
+    // Written labels: each footnote's call is drawn as the label's own
+    // words (`footnote_reference`), so Typst's call takes no room and
+    // draws nothing, and its note keeps the label.
+    if written_labels(cfg) {
+        out.push_str("#show footnote: it => box(width: 0pt, hide(it))\n");
+    }
     if let Some(raw) = &d.raw_preamble {
         out.push_str(&interpolate_doc(raw, d));
         out.push('\n');
@@ -949,13 +966,37 @@ fn emit_inline(out: &mut String, doc: &Doc, cx: &Cx, idx: Idx) {
             let label = n.str_field("text").unwrap_or_default();
             match find_footnote(doc, label) {
                 Some(def) => {
-                    inner.push_str("#footnote[");
+                    if cx.written_labels {
+                        // The call is the label's words, raised: set from
+                        // its bytes, so a press on it lands in the
+                        // reference. The note's label is the same text,
+                        // written out, not the words: a footnote is an
+                        // element Typst locates by what it holds, and the
+                        // words' place in the document would make every
+                        // footnote after an edit another one.
+                        let shown = shown_label(doc, idx, label);
+                        let call = cx.text(doc, idx, shown);
+                        let _ = write!(
+                            inner,
+                            "#[#super[{call}]]<{FOOTNOTE_CALL}>#footnote(numbering: _ => [{}])[",
+                            escape(shown)
+                        );
+                    } else {
+                        inner.push_str("#footnote[");
+                    }
                     let mut body = String::new();
                     for &c in &doc.node(def).children {
                         emit_block(&mut body, doc, cx, c);
                     }
                     inner.push_str(body.trim());
                     inner.push(']');
+                }
+                // A note never written is called all the same; written,
+                // as a written call is, so the line breaks where it would
+                // with the note there.
+                None if cx.written_labels => {
+                    let call = cx.text(doc, idx, shown_label(doc, idx, label));
+                    let _ = write!(inner, "#[#super[{call}]]<{FOOTNOTE_CALL}>");
                 }
                 None => {
                     let _ = write!(inner, "#super[{}]", escape(label));
@@ -1528,6 +1569,39 @@ fn smart_punct(kind: &str) -> &'static str {
         "em_dash" => "—",
         _ => "",
     }
+}
+
+/// The Typst label on a footnote's call drawn as its written label
+/// ([`crate::config::Document::footnote_labels`]): what a show rule takes
+/// the calls away by (`#show <twig-footnote-call>: none`), where the notes
+/// are set without the text that calls them.
+pub const FOOTNOTE_CALL: &str = "twig-footnote-call";
+
+/// A footnote reference's label as it is shown written: the whole of it,
+/// or, in a paragraph that opens with a number the label starts with, the
+/// letters after it (`1a` in verse 1 is `a`).
+fn shown_label<'s>(doc: &Doc, idx: Idx, label: &'s str) -> &'s str {
+    let mut at = doc.node(idx).parent;
+    let para = loop {
+        let Some(i) = at else { return label };
+        if doc.node(i).kind == twig::Kind::Para {
+            break doc.node(i);
+        }
+        at = doc.node(i).parent;
+    };
+    let (from, to) = para.span;
+    let Some(text) = doc.source.get(from..to) else {
+        return label;
+    };
+    let text = text.trim_start_matches(|c: char| c == '*' || c == '_' || c.is_whitespace());
+    let digits = text.len() - text.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    if digits == 0 {
+        return label;
+    }
+    label
+        .strip_prefix(&text[..digits])
+        .filter(|rest| !rest.is_empty() && rest.chars().all(char::is_alphabetic))
+        .unwrap_or(label)
 }
 
 /// Find the `footnote` definition whose label matches `label`.
