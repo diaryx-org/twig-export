@@ -257,3 +257,69 @@ fn a_run_too_long_for_a_line_breaks_with_break_word() {
     let (_, named, exact) = traced(&wrapped, &source);
     assert_eq!(exact, named);
 }
+
+/// Footnotes labelled as written: the call is the label the source gives
+/// it, the letter alone in a verse that opens with its number, and each of
+/// its glyphs is set from the reference's bytes.
+#[test]
+fn a_written_footnote_label_is_the_sources_and_led_back_to_it() {
+    let source = "*1* And the [land]{.fn}[^1a] of promise.\n\n*2* A [sea]{.fn}[^x2b].\n\n[^1a]: First.\n\n[^x2b]: Second.\n";
+    let mut cfg = Config::default();
+    cfg.document.footnote_labels = Some("written".into());
+    let format = twig_djot::format();
+    let words = render_words(
+        parse(source, format, Extensions::default()).unwrap(),
+        source,
+        &cfg,
+    )
+    .unwrap();
+    assert!(
+        words.typst.contains("#footnote(numbering:"),
+        "{}",
+        words.typst
+    );
+    let layout = Typesetter::new().lay_out(&words, examples()).expect("sets");
+    let glyphs: Vec<_> = layout.pages().into_iter().flat_map(|p| p.glyphs).collect();
+    let reference = source.find("[^1a]").unwrap();
+    let call: Vec<_> = glyphs
+        .iter()
+        .filter(|g| {
+            g.source
+                .as_ref()
+                .is_some_and(|r| r.start >= reference && r.end <= reference + 5)
+        })
+        .collect();
+    assert!(!call.is_empty(), "the call is led back to `[^1a]`");
+    assert!(
+        call.iter().all(|g| g.text == "a"),
+        "in verse 1, `1a` is `a`: {:?}",
+        call.iter().map(|g| &g.text).collect::<Vec<_>>()
+    );
+    // A label whose number is not the verse's is shown whole.
+    let other = source.find("[^x2b]").unwrap();
+    let shown: String = glyphs
+        .iter()
+        .filter(|g| {
+            g.source
+                .as_ref()
+                .is_some_and(|r| r.start >= other && r.end <= other + 6)
+        })
+        .map(|g| g.text.as_str())
+        .take(3)
+        .collect();
+    assert_eq!(shown, "x2b");
+}
+
+#[test]
+fn counted_footnotes_are_typsts_numbers_as_before() {
+    let source = "A claim[^note].\n\n[^note]: The note.\n";
+    let format = twig_markdown::format();
+    let words = render_words(
+        parse(source, format, Extensions::default()).unwrap(),
+        source,
+        &Config::default(),
+    )
+    .unwrap();
+    assert!(words.typst.contains("#footnote["), "{}", words.typst);
+    assert!(!words.typst.contains("numbering: _ =>"));
+}

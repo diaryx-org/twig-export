@@ -297,6 +297,7 @@ pub const DOCUMENT_KEYS: &[&str] = &[
     "leading",
     "align",
     "overflow-wrap",
+    "footnote-labels",
     "template",
     "template-meta",
     "layout",
@@ -333,6 +334,9 @@ const ALIGNS: &[&str] = &["left", "center", "right", "justify"];
 
 /// What `document.overflow-wrap` may be: Typst's `par.overflow-wrap`.
 const OVERFLOW_WRAPS: &[&str] = &["normal", "break-word"];
+
+/// What `document.footnote-labels` may be.
+const FOOTNOTE_LABELS: &[&str] = &["counted", "written"];
 
 /// What `document.layout` may be.
 const LAYOUTS: &[&str] = &["paged", "reflow"];
@@ -390,6 +394,11 @@ pub fn schema() -> Schema<Constraint> {
             vec![K("document"), K("overflow-wrap")],
             Str,
             Some(vocab(OVERFLOW_WRAPS, true)),
+        ),
+        rule(
+            vec![K("document"), K("footnote-labels")],
+            Str,
+            Some(vocab(FOOTNOTE_LABELS, true)),
         ),
         rule(
             vec![K("document"), K("template")],

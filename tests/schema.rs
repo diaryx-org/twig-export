@@ -122,6 +122,7 @@ fn populated_document() -> Document {
         leading: Some("1pt".into()),
         align: Some(Align::Left),
         overflow_wrap: Some("break-word".into()),
+        footnote_labels: Some("written".into()),
         template: Some("classic".into()),
         template_meta: Some(vec!["title".into()]),
         meta: Default::default(),
