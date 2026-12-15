@@ -1,0 +1,398 @@
+//! Fonts fetched as a document asks for them.
+//!
+//! The fonts Typst ships with are ten megabytes, most of which a given
+//! document never draws a glyph from. A program on disk does not notice; a
+//! web page downloads them. Typst itself chooses a font by a catalogue
+//! (each font's family, weight and the characters it covers) and reads the
+//! font only to set text in it, so a page can bring the catalogue alone and
+//! fetch each font the first time one is wanted:
+//!
+//! 1. Where the page is built, [`embedded`] is the fonts as files, to serve,
+//!    and [`catalog`] their catalogue, to send with the page.
+//! 2. In the page, a [`Shelf`] is made of the catalogue, and a typesetter
+//!    sets in it ([`crate::pdf::Typesetter::shelved`]). It has the same
+//!    fonts in the same order as any other, so it sets the same document.
+//! 3. A document that wants a font the shelf has not got does not set: the
+//!    error is a [`Missing`], and [`Shelf::wanted`] says which files to
+//!    fetch. Given ([`Shelf::give`]), the document is set again. A font only
+//!    turns out to be wanted once the one before it is read (a character the
+//!    body's face lacks), so it may take more than one turn.
+//!
+//! A page whose fonts are missing is never handed out as though it were
+//! whole. A file that cannot be had is given up ([`Shelf::lose`]): documents
+//! set without it then, in whatever face is next, and their layouts say so
+//! ([`crate::pdf::Layout::short`]).
+//!
+//! A program that sets only through a shelf does not link the embedded
+//! fonts: nothing it calls reads them.
+
+use std::collections::BTreeSet;
+use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+use typst::foundations::Bytes;
+use typst::text::{Font, FontBook, FontInfo};
+use typst::utils::LazyHash;
+use typst_kit::fonts::FontStore;
+
+/// A file of the catalogue: its name, and the fonts in it, in its order.
+#[derive(Serialize, Deserialize)]
+struct Entry {
+    file: String,
+    fonts: Vec<FontInfo>,
+}
+
+/// The fonts Typst ships with, as files: each one's name, by its PostScript
+/// name (`LibertinusSerif-Regular.otf`), and its bytes. In the order a
+/// document finds them in.
+pub fn embedded() -> Vec<(String, Vec<u8>)> {
+    crate::typst_world::embedded()
+        .into_iter()
+        .map(|(font, info)| {
+            let name = font
+                .post_script_name()
+                .unwrap_or_else(|| format!("{}-{:?}", info.family, info.variant));
+            let data = font.data().to_vec();
+            let kind = if data.starts_with(b"OTTO") {
+                "otf"
+            } else {
+                "ttf"
+            };
+            (format!("{name}.{kind}"), data)
+        })
+        .collect()
+}
+
+/// The catalogue of `files`, each a name and its bytes, as JSON: what
+/// [`Shelf::new`] reads. A font earlier in it is found before a later one.
+pub fn catalog<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> String {
+    let entries: Vec<Entry> = files
+        .into_iter()
+        .map(|(file, data)| Entry {
+            file: file.to_owned(),
+            fonts: Font::iter(Bytes::new(data.to_vec()))
+                .map(|f| f.info().clone())
+                .collect(),
+        })
+        .collect();
+    serde_json::to_string(&entries).expect("a font's info is JSON")
+}
+
+/// Fonts known by their catalogue, each read once it is given. Cheap to
+/// clone, every clone the same shelf.
+#[derive(Clone)]
+pub struct Shelf(Arc<Inner>);
+
+struct Inner {
+    book: LazyHash<FontBook>,
+    files: Vec<String>,
+    /// Each font's file, and its place in it, by its index in the book.
+    places: Vec<(usize, u32)>,
+    state: Mutex<State>,
+}
+
+struct State {
+    /// Each file's, by its index.
+    files: Vec<File>,
+    /// Each font's, once its file is given.
+    fonts: Vec<Option<Font>>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum File {
+    /// Not given, nor asked for.
+    Away,
+    /// Not given, and a document wants it.
+    Wanted,
+    Given,
+    /// Not to be had.
+    Lost,
+}
+
+impl Shelf {
+    /// A shelf of the fonts in `catalog` ([`catalog`]), none of them given.
+    pub fn new(catalog: &str) -> Result<Shelf> {
+        let entries: Vec<Entry> =
+            serde_json::from_str(catalog).context("reading the fonts' catalogue")?;
+        let mut book = FontBook::new();
+        let mut files = Vec::new();
+        let mut places = Vec::new();
+        for (at, entry) in entries.into_iter().enumerate() {
+            files.push(entry.file);
+            for (index, info) in (0..).zip(entry.fonts) {
+                book.push(info);
+                places.push((at, index));
+            }
+        }
+        let state = State {
+            files: vec![File::Away; files.len()],
+            fonts: vec![None; places.len()],
+        };
+        Ok(Shelf(Arc::new(Inner {
+            book: LazyHash::new(book),
+            files,
+            places,
+            state: Mutex::new(state),
+        })))
+    }
+
+    /// Put `file`'s bytes on the shelf: whether it is in the catalogue and
+    /// its fonts read. One that does not read is [lost](Self::lose).
+    pub fn give<T>(&self, file: &str, data: T) -> bool
+    where
+        T: AsRef<[u8]> + Send + Sync + 'static,
+    {
+        let Some(at) = self.at(file) else {
+            return false;
+        };
+        let data = Bytes::new(data);
+        let mut state = self.state();
+        let mut whole = true;
+        for (slot, &(of, index)) in state.fonts.iter_mut().zip(&self.0.places) {
+            if of == at {
+                *slot = Font::new(data.clone(), index);
+                whole &= slot.is_some();
+            }
+        }
+        state.files[at] = if whole { File::Given } else { File::Lost };
+        whole
+    }
+
+    /// Give up on `file`: documents that want it are set without it.
+    pub fn lose(&self, file: &str) {
+        if let Some(at) = self.at(file) {
+            let mut state = self.state();
+            if state.files[at] != File::Given {
+                state.files[at] = File::Lost;
+            }
+        }
+    }
+
+    /// Want the files given up again, where a document asks for them: the
+    /// network is back.
+    pub fn retry(&self) {
+        for file in &mut self.state().files {
+            if *file == File::Lost {
+                *file = File::Away;
+            }
+        }
+    }
+
+    /// The files documents have asked for that are neither given nor lost.
+    pub fn wanted(&self) -> Vec<String> {
+        let state = self.state();
+        self.0
+            .files
+            .iter()
+            .zip(&state.files)
+            .filter(|(_, s)| **s == File::Wanted)
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
+    fn at(&self, file: &str) -> Option<usize> {
+        self.0.files.iter().position(|f| f == file)
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.0.state.lock().expect("the shelf's lock")
+    }
+}
+
+/// Where a world's fonts are.
+pub(crate) enum Fonts {
+    /// In the program or on its disk, read as they are asked for.
+    Read(FontStore),
+    Shelf(Shelf),
+}
+
+/// The fonts one compile asked for and did not get, by their files' places
+/// in the shelf.
+#[derive(Default)]
+pub(crate) struct Missed {
+    wanted: BTreeSet<usize>,
+    lost: bool,
+}
+
+impl Fonts {
+    pub(crate) fn book(&self) -> &LazyHash<FontBook> {
+        match self {
+            Fonts::Read(store) => store.book(),
+            Fonts::Shelf(shelf) => &shelf.0.book,
+        }
+    }
+
+    /// The font at `index`, or a note of it in `missed`.
+    pub(crate) fn font(&self, index: usize, missed: &Mutex<Missed>) -> Option<Font> {
+        let shelf = match self {
+            Fonts::Read(store) => return store.font(index),
+            Fonts::Shelf(shelf) => shelf,
+        };
+        let &(file, _) = shelf.0.places.get(index)?;
+        let mut state = shelf.state();
+        let font = state.fonts[index].clone();
+        if font.is_none() {
+            let mut missed = missed.lock().expect("the missed fonts' lock");
+            if state.files[file] == File::Lost {
+                missed.lost = true;
+            } else {
+                state.files[file] = File::Wanted;
+                missed.wanted.insert(file);
+            }
+        }
+        font
+    }
+
+    /// What a compile that `missed` fonts comes to: an error naming those
+    /// to fetch, or whether it was set without one that cannot be had.
+    pub(crate) fn settle(&self, missed: &Mutex<Missed>) -> Result<bool> {
+        let missed = missed.lock().expect("the missed fonts' lock");
+        match self {
+            Fonts::Shelf(shelf) if !missed.wanted.is_empty() => {
+                let files = missed.wanted.iter().map(|&f| shelf.0.files[f].clone());
+                Err(Missing(files.collect()).into())
+            }
+            _ => Ok(missed.lost),
+        }
+    }
+}
+
+/// A document was not set: it wants these files of its typesetter's
+/// [`Shelf`], not given yet.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Missing(pub Vec<String>);
+
+impl fmt::Display for Missing {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "fonts not here yet: {}", self.0.join(", "))
+    }
+}
+
+impl std::error::Error for Missing {}
+
+#[cfg(all(test, feature = "svg"))]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+    use crate::pdf::{Layout, Typesetter};
+
+    const PLAIN: &str = "Plain words.\n";
+    const BOLD: &str = "Plain words, and *bold* ones.\n";
+    const MATH: &str = "Plain words, and $x^2$.\n";
+
+    fn shelf() -> (Shelf, Vec<(String, Vec<u8>)>) {
+        let files = embedded();
+        let json = catalog(files.iter().map(|(n, d)| (n.as_str(), d.as_slice())));
+        (Shelf::new(&json).expect("a shelf"), files)
+    }
+
+    /// `typ` laid out through the words' route, as an editor does.
+    fn lay_out(ts: &Typesetter, typ: &str) -> Result<Layout> {
+        let words = crate::Words {
+            typst: format!("#let {}(words) = [{typ}]\n", crate::typst_emit::TEMPLATE),
+            words: Vec::new(),
+            blocks: Vec::new(),
+            files: Vec::new(),
+            objects: Vec::new(),
+        };
+        ts.lay_out(&words, Path::new("."))
+    }
+
+    /// Set `typ`, giving what is wanted: the layout, and the files given,
+    /// in turns.
+    fn fetch(shelf: &Shelf, files: &[(String, Vec<u8>)], typ: &str) -> (Layout, Vec<Vec<String>>) {
+        let ts = Typesetter::shelved(shelf.clone());
+        let mut turns = Vec::new();
+        loop {
+            let error = match lay_out(&ts, typ) {
+                Ok(layout) => return (layout, turns),
+                Err(e) => e,
+            };
+            let missing = error.downcast::<Missing>().expect("only fonts missing");
+            assert_eq!(missing.0, shelf.wanted());
+            for name in &missing.0 {
+                let (_, data) = files.iter().find(|(n, _)| n == name).expect("a file");
+                assert!(shelf.give(name, data.clone()));
+            }
+            turns.push(missing.0);
+            assert!(turns.len() < 10, "{turns:?}");
+        }
+    }
+
+    #[test]
+    fn every_embedded_font_has_a_file_of_its_own() {
+        let names: BTreeSet<String> = embedded().into_iter().map(|(n, _)| n).collect();
+        assert_eq!(names.len(), crate::typst_world::embedded().len());
+        for name in ["LibertinusSerif-Regular.otf", "DejaVuSansMono.ttf"] {
+            assert!(names.contains(name), "{names:?}");
+        }
+    }
+
+    #[test]
+    fn a_document_wants_only_the_fonts_it_is_set_in() {
+        let (shelf, files) = shelf();
+        let (_, turns) = fetch(&shelf, &files, PLAIN);
+        assert_eq!(turns, [["LibertinusSerif-Regular.otf"]]);
+        let (_, turns) = fetch(&shelf, &files, BOLD);
+        assert_eq!(turns, [["LibertinusSerif-Bold.otf"]]);
+        // And none again, once given.
+        let (_, turns) = fetch(&shelf, &files, BOLD);
+        assert!(turns.is_empty());
+        let (_, turns) = fetch(&shelf, &files, MATH);
+        assert!(
+            turns.iter().flatten().all(|f| f.contains("Math")),
+            "{turns:?}"
+        );
+    }
+
+    /// Setting first without a font does not spoil what is set with it,
+    /// through Typst's own cache: the same pages as with every font there.
+    #[test]
+    fn a_shelf_sets_what_the_embedded_fonts_set() {
+        let (shelf, files) = shelf();
+        for typ in [PLAIN, BOLD, MATH, "`code`, _slanted_, and a heading\n= One"] {
+            let (layout, _) = fetch(&shelf, &files, typ);
+            let all = lay_out(&Typesetter::new(), typ).expect("set in the embedded fonts");
+            assert_eq!(layout.svg(), all.svg(), "{typ}");
+            assert!(!layout.short() && !all.short());
+        }
+    }
+
+    #[test]
+    fn a_font_that_cannot_be_had_is_done_without_until_it_can() {
+        let (shelf, files) = shelf();
+        fetch(&shelf, &files, PLAIN);
+        let ts = Typesetter::shelved(shelf.clone());
+        assert!(lay_out(&ts, BOLD).is_err());
+        shelf.lose("LibertinusSerif-Bold.otf");
+        assert!(shelf.wanted().is_empty());
+        let mut lost = lay_out(&ts, BOLD);
+        // Whatever it falls back to may not be there either.
+        while lost.is_err() {
+            shelf.wanted().iter().for_each(|f| shelf.lose(f));
+            lost = lay_out(&ts, BOLD);
+        }
+        assert!(lost.expect("set without it").short());
+        shelf.retry();
+        let (layout, turns) = fetch(&shelf, &files, BOLD);
+        assert_eq!(turns[0], ["LibertinusSerif-Bold.otf"]);
+        assert!(!layout.short());
+    }
+
+    #[test]
+    fn a_file_that_is_no_font_is_lost() {
+        let (shelf, _) = shelf();
+        assert!(!shelf.give("LibertinusSerif-Regular.otf", b"<!doctype html>".to_vec()));
+        assert!(!shelf.give("no such file", Vec::new()));
+        let ts = Typesetter::shelved(shelf.clone());
+        let _ = lay_out(&ts, PLAIN);
+        assert!(
+            !shelf
+                .wanted()
+                .contains(&"LibertinusSerif-Regular.otf".to_string())
+        );
+    }
+}

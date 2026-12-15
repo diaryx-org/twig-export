@@ -43,9 +43,10 @@ use typst::{Features, World, WorldExt};
 use typst_kit::fonts::FontStore;
 use typst_layout::PagedDocument;
 
+use crate::fonts::{Fonts, Shelf};
 use crate::typst_emit::{TEMPLATE, Word};
 pub use crate::typst_world::Packages;
-use crate::typst_world::{ExportWorld, fonts};
+use crate::typst_world::{ExportWorld, embedded, fonts};
 
 /// Compile Typst source to PDF bytes, its relative paths (pictures)
 /// resolved against the working directory.
@@ -66,7 +67,7 @@ pub fn compile_in(typ: &str, root: &Path) -> Result<Vec<u8>> {
 /// threads.
 #[derive(Clone)]
 pub struct Typesetter {
-    fonts: Arc<FontStore>,
+    fonts: Arc<Fonts>,
     packages: Packages,
     today: Option<typst::foundations::Datetime>,
 }
@@ -76,7 +77,19 @@ impl Typesetter {
     /// the built-in templates.
     pub fn new() -> Self {
         Typesetter {
-            fonts: Arc::new(fonts()),
+            fonts: Arc::new(Fonts::Read(fonts())),
+            packages: Packages::default(),
+            today: None,
+        }
+    }
+
+    /// A typesetter with the fonts on `shelf` and no others, and the
+    /// built-in templates: for a page, which fetches each font the first
+    /// time a document is set in it. Setting fails with a
+    /// [`Missing`](crate::fonts::Missing) while one is to be fetched.
+    pub fn shelved(shelf: Shelf) -> Self {
+        Typesetter {
+            fonts: Arc::new(Fonts::Shelf(shelf)),
             packages: Packages::default(),
             today: None,
         }
@@ -105,9 +118,9 @@ impl Typesetter {
                 }),
             );
         }
-        store.extend(typst_kit::fonts::embedded());
+        store.extend(embedded());
         store.extend(typst_kit::fonts::system());
-        self.fonts = Arc::new(store);
+        self.fonts = Arc::new(Fonts::Read(store));
         self
     }
 
@@ -164,7 +177,10 @@ impl Typesetter {
                 .call(engine, Context::none().track(), [value.clone()])?
                 .display())
         });
+        // Before any error of Typst's, which may be for want of the font.
+        let short = world.settle()?;
         Ok(Layout {
+            short,
             document: checked(&world, set)?,
             blocks: words.blocks.clone(),
             file,
@@ -230,7 +246,9 @@ impl Typesetter {
 
     fn set(&self, typ: &str, root: &Path) -> Result<PagedDocument> {
         let world = self.world(typ, root);
-        checked(&world, typst::compile(&world))
+        let set = typst::compile(&world);
+        world.settle()?;
+        checked(&world, set)
     }
 
     fn world(&self, typ: &str, root: &Path) -> ExportWorld {
@@ -277,6 +295,8 @@ fn content(w: &Word, blocks: &[usize], file: FileId) -> typst::foundations::Cont
 
 /// One compile of a document: its pages, and where each glyph came from.
 pub struct Layout {
+    /// See [`Layout::short`].
+    short: bool,
     document: PagedDocument,
     blocks: Vec<usize>,
     file: FileId,
@@ -323,6 +343,13 @@ pub struct Glyph {
 }
 
 impl Layout {
+    /// Whether it was set without a font it wanted, given up as not to be
+    /// had ([`Shelf::lose`]): the same document, set again, may not look
+    /// like this.
+    pub fn short(&self) -> bool {
+        self.short
+    }
+
     /// The pages as PDF bytes.
     pub fn pdf(&self) -> Result<Vec<u8>> {
         write(&self.document)

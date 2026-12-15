@@ -44,6 +44,11 @@ pub mod typst_emit;
 #[cfg(any(feature = "pdf", feature = "html"))]
 mod typst_world;
 
+#[cfg(any(feature = "pdf", feature = "html"))]
+// A world reads its fonts through it, but only a typesetter has a shelf.
+#[cfg_attr(not(feature = "pdf"), allow(dead_code))]
+pub mod fonts;
+
 #[cfg(feature = "pdf")]
 pub mod pdf;
 

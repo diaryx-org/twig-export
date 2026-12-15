@@ -22,11 +22,12 @@ use typst::diag::{FileError, FileResult, PackageError};
 use typst::foundations::{Bytes, Datetime, Duration};
 use typst::syntax::package::PackageSpec;
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
-use typst::text::{Font, FontBook};
+use typst::text::{Font, FontBook, FontInfo};
 use typst::utils::LazyHash;
 use typst::{Features, Library, LibraryExt, World};
 use typst_kit::fonts::FontStore;
 
+use crate::fonts::{Fonts, Missed};
 use crate::templates;
 
 /// Where a world finds the packages a source imports: the templates
@@ -115,7 +116,9 @@ pub(crate) fn confined(root: &Path, path: &VirtualPath) -> FileResult<Bytes> {
 
 pub(crate) struct ExportWorld {
     library: LazyHash<Library>,
-    fonts: Arc<FontStore>,
+    fonts: Arc<Fonts>,
+    /// The fonts asked for that are not here yet.
+    missed: Mutex<Missed>,
     main: Source,
     /// The folder a document's relative paths (its pictures) resolve against.
     root: PathBuf,
@@ -141,7 +144,7 @@ impl ExportWorld {
     /// document's own folder, for an editor that has a document open
     /// wherever it was launched.
     pub(crate) fn rooted(typ: &str, features: Features, root: &Path) -> Self {
-        Self::with_fonts(typ, features, root, Arc::new(fonts()))
+        Self::with_fonts(typ, features, root, Arc::new(Fonts::Read(fonts())))
     }
 
     /// A world over `typ` rooted at `root`, in `fonts` read already: for a
@@ -151,7 +154,7 @@ impl ExportWorld {
         typ: &str,
         features: Features,
         root: &Path,
-        fonts: Arc<FontStore>,
+        fonts: Arc<Fonts>,
     ) -> Self {
         let vpath = VirtualPath::new("main.typ").expect("main.typ is a valid virtual path");
         let id = RootedPath::new(VirtualRoot::Project, vpath).intern();
@@ -161,6 +164,7 @@ impl ExportWorld {
         ExportWorld {
             library: LazyHash::new(library),
             fonts,
+            missed: Mutex::default(),
             main: Source::new(id, typ.into()),
             root: root.to_path_buf(),
             packages: Packages::default(),
@@ -206,6 +210,13 @@ impl ExportWorld {
         &self.main
     }
 
+    /// Once compiled: an error if a font is still to be fetched, else
+    /// whether one was done without ([`Fonts::settle`]).
+    #[cfg(feature = "pdf")]
+    pub(crate) fn settle(&self) -> anyhow::Result<bool> {
+        self.fonts.settle(&self.missed)
+    }
+
     /// The generated source text, for quoting the offending line in a
     /// compile-error message.
     pub(crate) fn main_text(&self) -> &str {
@@ -229,9 +240,17 @@ impl ExportWorld {
 /// New Computer Modern / DejaVu set always wins for the names it provides.
 pub(crate) fn fonts() -> FontStore {
     let mut fonts = FontStore::new();
-    fonts.extend(typst_kit::fonts::embedded());
+    fonts.extend(embedded());
     fonts.extend(typst_kit::fonts::system());
     fonts
+}
+
+/// The fonts Typst ships with. Read here and nowhere else, and never
+/// inlined: each place that called `typst_kit::fonts::embedded` itself was
+/// compiled with a copy of all ten megabytes.
+#[inline(never)]
+pub(crate) fn embedded() -> Vec<(Font, FontInfo)> {
+    typst_kit::fonts::embedded().collect()
 }
 
 impl World for ExportWorld {
@@ -271,7 +290,7 @@ impl World for ExportWorld {
     }
 
     fn font(&self, index: usize) -> Option<Font> {
-        self.fonts.font(index)
+        self.fonts.font(index, &self.missed)
     }
 
     /// The date the caller gave, the same whatever the offset; `None`, by
