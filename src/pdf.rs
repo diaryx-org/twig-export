@@ -77,7 +77,7 @@ impl Typesetter {
     /// the built-in templates.
     pub fn new() -> Self {
         Typesetter {
-            fonts: Arc::new(Fonts::Read(fonts())),
+            fonts: Arc::new(Fonts::read(fonts())),
             packages: Packages::default(),
             today: None,
         }
@@ -120,7 +120,7 @@ impl Typesetter {
         }
         store.extend(embedded());
         store.extend(typst_kit::fonts::system());
-        self.fonts = Arc::new(Fonts::Read(store));
+        self.fonts = Arc::new(Fonts::read(store));
         self
     }
 

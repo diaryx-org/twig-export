@@ -19,10 +19,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use typst::diag::{FileError, FileResult, PackageError};
+use typst::ecow::EcoString;
 use typst::foundations::{Bytes, Datetime, Duration};
 use typst::syntax::package::PackageSpec;
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
-use typst::text::{Font, FontBook, FontInfo};
+use typst::text::{Font, FontBook, FontInfo, RawSyntax};
 use typst::utils::LazyHash;
 use typst::{Features, Library, LibraryExt, World};
 use typst_kit::fonts::FontStore;
@@ -144,7 +145,7 @@ impl ExportWorld {
     /// document's own folder, for an editor that has a document open
     /// wherever it was launched.
     pub(crate) fn rooted(typ: &str, features: Features, root: &Path) -> Self {
-        Self::with_fonts(typ, features, root, Arc::new(Fonts::Read(fonts())))
+        Self::with_fonts(typ, features, root, Arc::new(Fonts::read(fonts())))
     }
 
     /// A world over `typ` rooted at `root`, in `fonts` read already: for a
@@ -291,6 +292,14 @@ impl World for ExportWorld {
 
     fn font(&self, index: usize) -> Option<Font> {
         self.fonts.font(index, &self.missed)
+    }
+
+    fn syntaxes(&self, lang: EcoString) -> Option<RawSyntax> {
+        self.fonts.syntaxes(&lang, &self.missed)
+    }
+
+    fn hyphenation(&self, lang: typst_hyphenate::Lang) -> Option<Bytes> {
+        self.fonts.hyphenation(lang, &self.missed)
     }
 
     /// The date the caller gave, the same whatever the offset; `None`, by

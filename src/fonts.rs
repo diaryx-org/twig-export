@@ -23,28 +23,50 @@
 //! set without it then, in whatever face is next, and their layouts say so
 //! ([`crate::pdf::Layout::short`]).
 //!
+//! Two more things Typst has built in are files beside the fonts, wanted and
+//! given as they are: the syntaxes that code is highlighted with
+//! ([`SYNTAXES`], for code in a language it names), and each language's
+//! patterns for hyphenating it (`hyphen-en.bin`, for justified text in it).
+//!
 //! A program that sets only through a shelf does not link the embedded
-//! fonts: nothing it calls reads them.
+//! fonts, syntaxes or patterns: nothing it calls reads them.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use typst::foundations::Bytes;
-use typst::text::{Font, FontBook, FontInfo};
+use typst::text::{Font, FontBook, FontInfo, RawSyntax};
 use typst::utils::LazyHash;
+use typst_hyphenate::Lang;
 use typst_kit::fonts::FontStore;
 
-/// A file of the catalogue: its name, and the fonts in it, in its order.
+/// The file of every syntax code is highlighted with.
+pub const SYNTAXES: &str = "syntaxes.bin";
+
+/// The file of the patterns `lang` is hyphenated with.
+fn patterns_of(lang: Lang) -> String {
+    format!("hyphen-{}.bin", lang.code())
+}
+
+/// A file of the catalogue.
 #[derive(Serialize, Deserialize)]
 struct Entry {
     file: String,
+    /// How many bytes it is: what is given of another length is not it.
+    size: usize,
+    /// The fonts in it, in its order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     fonts: Vec<FontInfo>,
+    /// What code calls the syntaxes in it by, in lowercase.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    syntaxes: BTreeSet<String>,
 }
 
-/// The fonts Typst ships with, as files: each one's name, by its PostScript
+/// The fonts, the syntaxes and the hyphenation patterns Typst ships with, as
+/// files. The fonts: each one's name, by its PostScript
 /// name (`LibertinusSerif-Regular.otf`), and its bytes. In the order a
 /// document finds them in.
 pub fn embedded() -> Vec<(String, Vec<u8>)> {
@@ -62,6 +84,8 @@ pub fn embedded() -> Vec<(String, Vec<u8>)> {
             };
             (format!("{name}.{kind}"), data)
         })
+        .chain([(SYNTAXES.to_owned(), RawSyntax::embedded().to_dump())])
+        .chain(Lang::ALL.map(|l| (patterns_of(l), l.patterns().to_vec())))
         .collect()
 }
 
@@ -72,6 +96,12 @@ pub fn catalog<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> Stri
         .into_iter()
         .map(|(file, data)| Entry {
             file: file.to_owned(),
+            size: data.len(),
+            syntaxes: (file == SYNTAXES)
+                .then(|| RawSyntax::from_dump(data))
+                .flatten()
+                .map(|s| s.tokens().collect())
+                .unwrap_or_default(),
             fonts: Font::iter(Bytes::new(data.to_vec()))
                 .map(|f| f.info().clone())
                 .collect(),
@@ -88,6 +118,10 @@ pub struct Shelf(Arc<Inner>);
 struct Inner {
     book: LazyHash<FontBook>,
     files: Vec<String>,
+    /// Their lengths.
+    sizes: Vec<usize>,
+    /// What code calls the syntaxes by.
+    syntaxes: BTreeSet<String>,
     /// Each font's file, and its place in it, by its index in the book.
     places: Vec<(usize, u32)>,
     state: Mutex<State>,
@@ -98,6 +132,10 @@ struct State {
     files: Vec<File>,
     /// Each font's, once its file is given.
     fonts: Vec<Option<Font>>,
+    /// The syntaxes, once theirs is.
+    syntaxes: Option<RawSyntax>,
+    /// The bytes of the files given that are not fonts.
+    data: HashMap<usize, Bytes>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -118,9 +156,13 @@ impl Shelf {
             serde_json::from_str(catalog).context("reading the fonts' catalogue")?;
         let mut book = FontBook::new();
         let mut files = Vec::new();
+        let mut sizes = Vec::new();
+        let mut syntaxes = BTreeSet::new();
         let mut places = Vec::new();
         for (at, entry) in entries.into_iter().enumerate() {
             files.push(entry.file);
+            sizes.push(entry.size);
+            syntaxes.extend(entry.syntaxes);
             for (index, info) in (0..).zip(entry.fonts) {
                 book.push(info);
                 places.push((at, index));
@@ -129,17 +171,21 @@ impl Shelf {
         let state = State {
             files: vec![File::Away; files.len()],
             fonts: vec![None; places.len()],
+            syntaxes: None,
+            data: HashMap::new(),
         };
         Ok(Shelf(Arc::new(Inner {
             book: LazyHash::new(book),
             files,
+            sizes,
+            syntaxes,
             places,
             state: Mutex::new(state),
         })))
     }
 
     /// Put `file`'s bytes on the shelf: whether it is in the catalogue and
-    /// its fonts read. One that does not read is [lost](Self::lose).
+    /// they are its. One that does not read is [lost](Self::lose).
     pub fn give<T>(&self, file: &str, data: T) -> bool
     where
         T: AsRef<[u8]> + Send + Sync + 'static,
@@ -148,16 +194,36 @@ impl Shelf {
             return false;
         };
         let data = Bytes::new(data);
+        let mut whole = data.len() == self.0.sizes[at];
+        // Read before the shelf is held: they are a megabyte.
+        let syntaxes = (whole && file == SYNTAXES).then(|| RawSyntax::from_dump(&data));
         let mut state = self.state();
-        let mut whole = true;
+        if let Some(read) = syntaxes {
+            whole = read.is_some();
+            state.syntaxes = read;
+        }
+        if whole && !self.0.places.iter().any(|&(of, _)| of == at) {
+            state.data.insert(at, data.clone());
+        }
         for (slot, &(of, index)) in state.fonts.iter_mut().zip(&self.0.places) {
-            if of == at {
+            if of == at && whole {
                 *slot = Font::new(data.clone(), index);
                 whole &= slot.is_some();
             }
         }
         state.files[at] = if whole { File::Given } else { File::Lost };
         whole
+    }
+
+    /// The bytes of `file`, given and not a font: for a program that reads it
+    /// too. `None` until it is, and wanted from here on.
+    pub fn read(&self, file: &str) -> Option<Bytes> {
+        self.data(self.at(file)?, &Mutex::default())
+    }
+
+    /// Whether [`SYNTAXES`] has one that code calls `lang`.
+    pub fn highlights(&self, lang: &str) -> bool {
+        self.0.syntaxes.contains(&lang.to_lowercase())
     }
 
     /// Give up on `file`: documents that want it are set without it.
@@ -192,6 +258,16 @@ impl Shelf {
             .collect()
     }
 
+    /// The file at `at`, or a note of it in `missed`.
+    fn data(&self, at: usize, missed: &Mutex<Missed>) -> Option<Bytes> {
+        let mut state = self.state();
+        let data = state.data.get(&at).cloned();
+        if data.is_none() {
+            state.miss(at, missed);
+        }
+        data
+    }
+
     fn at(&self, file: &str) -> Option<usize> {
         self.0.files.iter().position(|f| f == file)
     }
@@ -201,14 +277,33 @@ impl Shelf {
     }
 }
 
-/// Where a world's fonts are.
+impl State {
+    /// Note that a compile wanted the file at `at`, which is not given.
+    fn miss(&mut self, at: usize, missed: &Mutex<Missed>) {
+        let mut missed = missed.lock().expect("the missed files' lock");
+        if self.files[at] == File::Lost {
+            missed.lost = true;
+        } else {
+            self.files[at] = File::Wanted;
+            missed.wanted.insert(at);
+        }
+    }
+}
+
+/// Where a world's fonts are, and its syntaxes and hyphenation patterns.
 pub(crate) enum Fonts {
-    /// In the program or on its disk, read as they are asked for.
-    Read(FontStore),
+    /// In the program or on its disk, read as they are asked for. What is in
+    /// the program is named here alone, so that one with no such world does
+    /// not have it.
+    Read {
+        store: FontStore,
+        syntaxes: fn() -> RawSyntax,
+        patterns: fn(Lang) -> &'static [u8],
+    },
     Shelf(Shelf),
 }
 
-/// The fonts one compile asked for and did not get, by their files' places
+/// The files one compile asked for and did not get, by their files' places
 /// in the shelf.
 #[derive(Default)]
 pub(crate) struct Missed {
@@ -217,9 +312,43 @@ pub(crate) struct Missed {
 }
 
 impl Fonts {
+    pub(crate) fn read(store: FontStore) -> Fonts {
+        Fonts::Read {
+            store,
+            syntaxes: RawSyntax::embedded,
+            patterns: Lang::patterns,
+        }
+    }
+
+    /// The syntaxes for code in `lang`, or a note of them in `missed`.
+    pub(crate) fn syntaxes(&self, lang: &str, missed: &Mutex<Missed>) -> Option<RawSyntax> {
+        let shelf = match self {
+            Fonts::Read { syntaxes, .. } => return Some(syntaxes()),
+            Fonts::Shelf(shelf) => shelf,
+        };
+        if !shelf.highlights(lang) {
+            return None;
+        }
+        let at = shelf.at(SYNTAXES)?;
+        let mut state = shelf.state();
+        let syntaxes = state.syntaxes.clone();
+        if syntaxes.is_none() {
+            state.miss(at, missed);
+        }
+        syntaxes
+    }
+
+    /// The patterns for `lang`, or a note of them in `missed`.
+    pub(crate) fn hyphenation(&self, lang: Lang, missed: &Mutex<Missed>) -> Option<Bytes> {
+        match self {
+            Fonts::Read { patterns, .. } => Some(Bytes::new(patterns(lang))),
+            Fonts::Shelf(shelf) => shelf.data(shelf.at(&patterns_of(lang))?, missed),
+        }
+    }
+
     pub(crate) fn book(&self) -> &LazyHash<FontBook> {
         match self {
-            Fonts::Read(store) => store.book(),
+            Fonts::Read { store, .. } => store.book(),
             Fonts::Shelf(shelf) => &shelf.0.book,
         }
     }
@@ -227,20 +356,14 @@ impl Fonts {
     /// The font at `index`, or a note of it in `missed`.
     pub(crate) fn font(&self, index: usize, missed: &Mutex<Missed>) -> Option<Font> {
         let shelf = match self {
-            Fonts::Read(store) => return store.font(index),
+            Fonts::Read { store, .. } => return store.font(index),
             Fonts::Shelf(shelf) => shelf,
         };
         let &(file, _) = shelf.0.places.get(index)?;
         let mut state = shelf.state();
         let font = state.fonts[index].clone();
         if font.is_none() {
-            let mut missed = missed.lock().expect("the missed fonts' lock");
-            if state.files[file] == File::Lost {
-                missed.lost = true;
-            } else {
-                state.files[file] = File::Wanted;
-                missed.wanted.insert(file);
-            }
+            state.miss(file, missed);
         }
         font
     }
@@ -282,6 +405,9 @@ mod tests {
     const PLAIN: &str = "Plain words.\n";
     const BOLD: &str = "Plain words, and *bold* ones.\n";
     const MATH: &str = "Plain words, and $x^2$.\n";
+    const RUST: &str = "```rust\nfn main() { /* code */ }\n```\n";
+    const GERMAN: &str = "#set text(lang: \"de\")\n#set par(justify: true)\n#set page(width: 5cm)\n\
+                          Donaudampfschifffahrtsgesellschaft und Rechtsschutzversicherung.\n";
 
     fn shelf() -> (Shelf, Vec<(String, Vec<u8>)>) {
         let files = embedded();
@@ -323,10 +449,15 @@ mod tests {
     }
 
     #[test]
-    fn every_embedded_font_has_a_file_of_its_own() {
+    fn every_file_has_a_name_of_its_own() {
         let names: BTreeSet<String> = embedded().into_iter().map(|(n, _)| n).collect();
-        assert_eq!(names.len(), crate::typst_world::embedded().len());
-        for name in ["LibertinusSerif-Regular.otf", "DejaVuSansMono.ttf"] {
+        assert_eq!(names.len(), embedded().len());
+        for name in [
+            "LibertinusSerif-Regular.otf",
+            "DejaVuSansMono.ttf",
+            SYNTAXES,
+            "hyphen-en.bin",
+        ] {
             assert!(names.contains(name), "{names:?}");
         }
     }
@@ -353,7 +484,14 @@ mod tests {
     #[test]
     fn a_shelf_sets_what_the_embedded_fonts_set() {
         let (shelf, files) = shelf();
-        for typ in [PLAIN, BOLD, MATH, "`code`, _slanted_, and a heading\n= One"] {
+        for typ in [
+            PLAIN,
+            BOLD,
+            MATH,
+            RUST,
+            GERMAN,
+            "`code`, _slanted_, and a heading\n= One",
+        ] {
             let (layout, _) = fetch(&shelf, &files, typ);
             let all = lay_out(&Typesetter::new(), typ).expect("set in the embedded fonts");
             assert_eq!(layout.svg(), all.svg(), "{typ}");
@@ -394,5 +532,35 @@ mod tests {
                 .wanted()
                 .contains(&"LibertinusSerif-Regular.otf".to_string())
         );
+    }
+
+    #[test]
+    fn code_wants_the_syntaxes_if_they_have_its_language() {
+        let (shelf, files) = shelf();
+        fetch(&shelf, &files, "Plain, and `code`.\n");
+        for plain in [
+            "```\nnone\n```",
+            "```mermaid\ngraph TD\n```",
+            "```text\na\n```",
+        ] {
+            let (_, turns) = fetch(&shelf, &files, plain);
+            assert!(turns.is_empty(), "{plain}: {turns:?}");
+        }
+        let (_, turns) = fetch(&shelf, &files, RUST);
+        assert_eq!(turns, [[SYNTAXES]]);
+        assert!(shelf.read(SYNTAXES).is_some());
+        assert!(shelf.highlights("Rust") && shelf.highlights("rs"));
+    }
+
+    #[test]
+    fn justified_text_wants_the_patterns_of_its_language_alone() {
+        let (shelf, files) = shelf();
+        fetch(&shelf, &files, PLAIN);
+        let (_, turns) = fetch(&shelf, &files, GERMAN);
+        assert_eq!(turns, [["hyphen-de.bin"]]);
+        let ts = Typesetter::shelved(shelf.clone());
+        shelf.lose("hyphen-en.bin");
+        let english = "#set par(justify: true)\nPlain words, again.\n";
+        assert!(lay_out(&ts, english).expect("set without them").short());
     }
 }
