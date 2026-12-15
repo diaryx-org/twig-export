@@ -83,10 +83,10 @@ pub(crate) fn tiles(document: &PagedDocument, block_at: BlockAt) -> Vec<Tile> {
             let bottom = mine.iter().map(|u| u.bottom).fold(-Abs::inf(), Abs::max);
             let top = top.max(Abs::zero()).min(frame.height());
             let bottom = bottom.min(frame.height()).max(top);
-            let height = (bottom - top).max(Abs::pt(1.0));
+            let height = steady(bottom - top).max(Abs::pt(1.0));
             let mut tile = Frame::soft(Size::new(width, height));
             for u in &mine {
-                tile.push(Point::new(u.pos.x, u.pos.y - top), u.item.clone());
+                tile.push(Point::new(u.pos.x, steady(u.pos.y - top)), u.item.clone());
             }
             let key = typst::utils::hash128(&(Drawn(&tile), width.to_raw().to_bits()));
             out.push(Tile {
@@ -102,6 +102,13 @@ pub(crate) fn tiles(document: &PagedDocument, block_at: BlockAt) -> Vec<Tile> {
         }
     }
     out
+}
+
+/// A distance down a tile, to the millionth of a point: taken from places on
+/// the page, it is out in its last digits by how far down they are, and a
+/// block that moves would have a new key.
+fn steady(y: Abs) -> Abs {
+    Abs::pt((y.to_pt() * 1e6).round() / 1e6)
 }
 
 /// `frame`'s items at `offset`, as units: a group all one block's, or
