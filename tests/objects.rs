@@ -339,3 +339,29 @@ fn a_drawing_typst_cannot_read_leaves_the_room_empty() {
         .unwrap();
     assert_eq!(objects(&layout).len(), 1);
 }
+
+/// A picture and a room are each on a tile of their own block, not of the
+/// text they lie nearest, wherever in the document they are.
+#[cfg(feature = "svg")]
+#[test]
+fn an_object_is_on_its_own_blocks_tile() {
+    let src = "![a box](box.svg)\n\nAbove\n\n![a box](box.svg)\n\n![a box](box.svg)\n\n\
+               - ![a box](box.svg)\n\nBelow\n\n::card{x=1}\n";
+    let host = Host {
+        found: vec![("box.svg", svg())],
+        rooms: vec![(src.find("::card").unwrap(), 30.0)],
+    };
+    let layout = set(src, &host);
+    let tiles = layout.tiles();
+    let blocks: Vec<_> = tiles.iter().map(|t| t.block).collect();
+    assert_eq!(blocks, (0..7).map(Some).collect::<Vec<_>>());
+    for (g, i) in objects(&layout).iter().zip([0, 2, 3, 4, 6]) {
+        let t = &tiles[i];
+        assert!(
+            t.top <= g.baseline - g.ascent + 0.01 && g.baseline <= t.top + t.height + 0.01,
+            "{g:?} on the tile at {}, {} tall",
+            t.top,
+            t.height
+        );
+    }
+}

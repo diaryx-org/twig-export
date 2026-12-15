@@ -12,15 +12,17 @@
 //! on screen.
 //!
 //! Which block a thing on the page belongs to is read from its glyphs'
-//! spans (`pdf.rs`): a span's start is the block's index. A group whose
-//! glyphs are all one block's is that block's whole; a group of several
-//! blocks' (the page's body) is cut into its items. What carries no glyph (a
-//! rule, a cell's border, a page number) goes with the block it lies beside.
+//! spans (`pdf.rs`): a span's start is the block's index. An object (a
+//! picture, the room left under a block) has no glyph, and is its block's by
+//! the bytes it was set from, however near another block it lies. A group all
+//! one block's is that block's whole; a group of several blocks' (the page's
+//! body) is cut into its items. What carries neither (a rule, a cell's border,
+//! a page number) goes with the block it lies beside.
 
 use std::hash::{Hash, Hasher};
 
 use typst::layout::{Abs, Frame, FrameItem, Point, Size, Transform};
-use typst::syntax::{FileId, SpanKind};
+use typst::syntax::Span;
 use typst_layout::PagedDocument;
 
 /// A piece of a page, drawn by itself.
@@ -28,7 +30,7 @@ use typst_layout::PagedDocument;
 pub struct Tile {
     /// The page it is on.
     pub page: usize,
-    /// The top-level block it draws, if it draws one's glyphs.
+    /// The top-level block it draws, if it draws one's glyphs or objects.
     pub block: Option<usize>,
     /// Where it is on its page, in points from the page's top: it is the
     /// page's width, from `top` down `height`.
@@ -55,14 +57,17 @@ struct Unit {
     block: Option<usize>,
 }
 
-/// The tiles of every page of `document`, whose glyphs' spans into `file`
-/// name their blocks.
-pub(crate) fn tiles(document: &PagedDocument, file: FileId) -> Vec<Tile> {
+/// The block a span names: a glyph's, or an object's.
+type BlockAt<'a> = &'a dyn Fn(Span) -> Option<usize>;
+
+/// The tiles of every page of `document`, the blocks of whose glyphs and
+/// objects `block_at` tells from their spans.
+pub(crate) fn tiles(document: &PagedDocument, block_at: BlockAt) -> Vec<Tile> {
     let mut out = Vec::new();
     for (i, page) in document.pages().iter().enumerate() {
         let frame = &page.frame;
         let mut units = Vec::new();
-        cut(frame, Point::zero(), file, &mut units);
+        cut(frame, Point::zero(), block_at, &mut units);
         assign(&mut units);
         // A tile for each block, in the order the page draws them.
         let mut order: Vec<Option<usize>> = Vec::new();
@@ -99,9 +104,9 @@ pub(crate) fn tiles(document: &PagedDocument, file: FileId) -> Vec<Tile> {
     out
 }
 
-/// `frame`'s items at `offset`, as units: a group of one block's glyphs, or
-/// of none, whole; a group of several blocks', its items.
-fn cut(frame: &Frame, offset: Point, file: FileId, out: &mut Vec<Unit>) {
+/// `frame`'s items at `offset`, as units: a group all one block's, or
+/// no block's, whole; a group of several blocks', its items.
+fn cut(frame: &Frame, offset: Point, block: BlockAt, out: &mut Vec<Unit>) {
     for (pos, item) in frame.items() {
         let at = offset + *pos;
         match item {
@@ -109,12 +114,12 @@ fn cut(frame: &Frame, offset: Point, file: FileId, out: &mut Vec<Unit>) {
             FrameItem::Group(g)
                 if is_translation(g.transform)
                     && g.clip.is_none()
-                    && blocks_in(&g.frame, file, &mut Vec::new()) > 1 =>
+                    && blocks_in(&g.frame, block, &mut Vec::new()) > 1 =>
             {
                 cut(
                     &g.frame,
                     at + Point::new(g.transform.tx, g.transform.ty),
-                    file,
+                    block,
                     out,
                 );
             }
@@ -125,7 +130,7 @@ fn cut(frame: &Frame, offset: Point, file: FileId, out: &mut Vec<Unit>) {
                     item: item.clone(),
                     top,
                     bottom,
-                    block: block_of(item, file),
+                    block: block_of(item, block),
                 });
             }
         }
@@ -136,44 +141,42 @@ fn is_translation(t: Transform) -> bool {
     t.sx.get() == 1.0 && t.sy.get() == 1.0 && t.kx.get() == 0.0 && t.ky.get() == 0.0
 }
 
-/// How many blocks' glyphs `frame` holds, up to two, gathered in `seen`.
-fn blocks_in(frame: &Frame, file: FileId, seen: &mut Vec<usize>) -> usize {
+/// How many blocks' glyphs and objects `frame` holds, up to two, gathered in
+/// `seen`.
+fn blocks_in(frame: &Frame, block: BlockAt, seen: &mut Vec<usize>) -> usize {
+    let see = |b: Option<usize>, seen: &mut Vec<usize>| {
+        if let Some(b) = b
+            && !seen.contains(&b)
+        {
+            seen.push(b);
+        }
+    };
     for (_, item) in frame.items() {
         if seen.len() > 1 {
             break;
         }
         match item {
             FrameItem::Group(g) => {
-                blocks_in(&g.frame, file, seen);
+                blocks_in(&g.frame, block, seen);
             }
             FrameItem::Text(text) => {
                 for g in &text.glyphs {
-                    if let Some(b) = block(g.span.0, file)
-                        && !seen.contains(&b)
-                    {
-                        seen.push(b);
-                    }
+                    see(block(g.span.0), seen);
                 }
             }
+            FrameItem::Image(_, _, span) | FrameItem::Shape(_, span) => see(block(*span), seen),
             _ => {}
         }
     }
     seen.len()
 }
 
-/// The block whose glyphs an item draws: the first glyph's with a span into
-/// the document.
-fn block_of(item: &FrameItem, file: FileId) -> Option<usize> {
+/// The block an item draws: its first glyph's or object's that has one.
+fn block_of(item: &FrameItem, block: BlockAt) -> Option<usize> {
     match item {
-        FrameItem::Text(text) => text.glyphs.iter().find_map(|g| block(g.span.0, file)),
-        FrameItem::Group(g) => g.frame.items().find_map(|(_, i)| block_of(i, file)),
-        _ => None,
-    }
-}
-
-fn block(span: typst::syntax::Span, file: FileId) -> Option<usize> {
-    match span.get() {
-        SpanKind::Range { id, range } if id == file => Some(range.start),
+        FrameItem::Text(text) => text.glyphs.iter().find_map(|g| block(g.span.0)),
+        FrameItem::Image(_, _, span) | FrameItem::Shape(_, span) => block(*span),
+        FrameItem::Group(g) => g.frame.items().find_map(|(_, i)| block_of(i, block)),
         _ => None,
     }
 }

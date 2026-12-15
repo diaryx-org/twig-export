@@ -368,7 +368,19 @@ impl Layout {
 
     /// Each page cut into tiles, a block's each ([`crate::tiles`]).
     pub fn tiles(&self) -> Vec<crate::tiles::Tile> {
-        crate::tiles::tiles(&self.document, self.file)
+        crate::tiles::tiles(&self.document, &|span| self.block(span))
+    }
+
+    /// The top-level block `span` names, by its number: the one a glyph's
+    /// text is in, or the one an object was set from.
+    fn block(&self, span: Span) -> Option<usize> {
+        match span.get() {
+            SpanKind::Range { id, range } if id == self.file => Some(range.start),
+            _ => {
+                let at = self.object_source(span)?.start;
+                self.blocks.partition_point(|&b| b <= at).checked_sub(1)
+            }
+        }
     }
 
     /// A tile as an SVG document, the tile's size, on no ground: the host
@@ -459,15 +471,7 @@ impl Layout {
         ts: Transform,
         out: &mut Vec<Glyph>,
     ) {
-        if self.objects.is_empty() || span.id() != Some(self.main.id()) {
-            return;
-        }
-        let Some(range) = self.main.find(span).map(|n| n.range()) else {
-            return;
-        };
-        let Some(source) = crate::typst_emit::object_at(self.main.text(), range.start)
-            .and_then(|n| self.objects.get(n))
-        else {
+        let Some(source) = self.object_source(span) else {
             return;
         };
         let at = pos.transform(ts);
@@ -482,6 +486,17 @@ impl Layout {
             text: OBJECT.to_owned(),
             source: Some(source.clone()),
         });
+    }
+
+    /// The bytes of the source the object drawn by the element `span` names
+    /// was set from, if it is one.
+    fn object_source(&self, span: Span) -> Option<&Range<usize>> {
+        if self.objects.is_empty() || span.id() != Some(self.main.id()) {
+            return None;
+        }
+        let at = self.main.find(span)?.range().start;
+        self.objects
+            .get(crate::typst_emit::object_at(self.main.text(), at)?)
     }
 
     /// The bytes of the source a glyph `len` bytes long came from, from its
