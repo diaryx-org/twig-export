@@ -94,11 +94,34 @@ pub struct Words {
     /// host handed over ([`Hooks::picture`]) and those written into the
     /// document as `data:` URLs, each at its path in the source.
     pub files: Vec<(String, Arc<[u8]>)>,
-    /// The bytes of the source each object was set from, by its number: a
-    /// picture, or the room left under a block ([`Hooks::room`]). Set, each
-    /// is one glyph, the object replacement character, as big as the
-    /// object ([`pdf::Layout::pages`]).
-    pub objects: Vec<Range<usize>>,
+    /// The objects, by their numbers: each a picture, a formula the host
+    /// drew ([`Hooks::formula`]), or the room left under a block
+    /// ([`Hooks::room`]). Set, each is one glyph, the object replacement
+    /// character, as big as the object ([`pdf::Layout::pages`]).
+    pub objects: Vec<Object>,
+}
+
+/// One of [`Words::objects`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Object {
+    /// The bytes of the source it was set from.
+    pub source: Range<usize>,
+    /// How much of its height is under its line's baseline, from 0 to 1:
+    /// none of a picture or a room, and what a formula reaches down.
+    pub depth: f64,
+}
+
+/// A formula as a host draws it ([`Hooks::formula`]). Its sizes are in em
+/// of the text it stands in, so one drawing does in a heading and a note.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Formula {
+    /// An SVG the shape of the sizes below. What it draws in
+    /// `currentColor` is drawn in the colour of the text around it.
+    pub svg: Arc<[u8]>,
+    pub width: f64,
+    /// How far it rises above its baseline, and how far it reaches below.
+    pub height: f64,
+    pub depth: f64,
 }
 
 /// A picture as a host finds it ([`Hooks::picture`]).
@@ -114,8 +137,8 @@ pub enum Picture {
 }
 
 /// What a host answers while a document is rendered as words
-/// ([`render_words_with`]), beyond the config: where its pictures are, and
-/// room it draws in itself. The defaults ask for neither.
+/// ([`render_words_with`]), beyond the config: where its pictures are, room
+/// it draws in itself, and its formulas, drawn. The defaults ask for none.
 pub trait Hooks {
     /// The picture at `destination`, as the document writes it. A `data:`
     /// URL is never asked about: its picture is in it.
@@ -139,6 +162,14 @@ pub trait Hooks {
     /// draws in it here when there is no screen to draw on, as on paper.
     fn room_drawing(&self, at: usize) -> Option<Arc<[u8]>> {
         let _ = at;
+        None
+    }
+
+    /// The formula `tex`, whose source starts at byte `at`, drawn: to stand
+    /// in a line of text or, as `display`, on a line of its own. The
+    /// default draws none. A formula not drawn is set as its TeX, as code.
+    fn formula(&self, at: usize, tex: &str, display: bool) -> Option<Formula> {
+        let _ = (at, tex, display);
         None
     }
 }

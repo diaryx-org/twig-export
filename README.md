@@ -160,10 +160,11 @@ before trusting a new one.
 Covered: headings, paragraphs, emphasis/strong/code, links, images, block
 quotes, code blocks with language, bullet/ordered/task/definition lists,
 tables with alignment and spans, line blocks, footnotes, thematic breaks,
-containers and directives, metadata islands, smart punctuation.
+containers and directives, metadata islands, smart punctuation. Formulas
+(`--math`) are drawn by a host that draws them (`Hooks::formula`), and set as
+their TeX, as code, without one, as by the command.
 
-Not yet: math (`--math` parses it; the emitter does not map it), citations,
-and per-page furniture beyond a page-number pattern.
+Not yet: citations, and per-page furniture beyond a page-number pattern.
 
 ## License
 

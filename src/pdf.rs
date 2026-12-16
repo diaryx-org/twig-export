@@ -300,10 +300,10 @@ pub struct Layout {
     document: PagedDocument,
     blocks: Vec<usize>,
     file: FileId,
-    /// The generated source, and the bytes of the document each object
-    /// marked in it was set from ([`crate::Words::objects`]).
+    /// The generated source, and the objects marked in it
+    /// ([`crate::Words::objects`]).
     main: typst::syntax::Source,
-    objects: Vec<Range<usize>>,
+    objects: Vec<crate::Object>,
 }
 
 /// The text of an object's glyph: the object replacement character.
@@ -322,10 +322,11 @@ pub struct Page {
 /// `None` for what Typst draws itself (a bullet, a footnote's number, a
 /// page number) or a template's own text.
 ///
-/// An object ([`crate::Words::objects`]: a picture, a host's room) is one
-/// glyph, [`OBJECT`], as wide as the object, its baseline the object's
-/// bottom and its ascent the object's height, set from all of the
-/// object's bytes: a caret stands on either side of it, as of a letter.
+/// An object ([`crate::Words::objects`]: a picture, a host's room, a
+/// formula) is one glyph, [`OBJECT`], as wide as the object and, over and
+/// under its baseline, as tall, set from all of the object's bytes: a caret
+/// stands on either side of it, as of a letter. Its baseline is its bottom,
+/// but a formula's, which is the formula's own.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Glyph {
     /// The left of the glyph's advance.
@@ -377,7 +378,7 @@ impl Layout {
         match span.get() {
             SpanKind::Range { id, range } if id == self.file => Some(range.start),
             _ => {
-                let at = self.object_source(span)?.start;
+                let at = self.object_at(span)?.source.start;
                 self.blocks.partition_point(|&b| b <= at).checked_sub(1)
             }
         }
@@ -471,26 +472,26 @@ impl Layout {
         ts: Transform,
         out: &mut Vec<Glyph>,
     ) {
-        let Some(source) = self.object_source(span) else {
+        let Some(object) = self.object_at(span) else {
             return;
         };
         let at = pos.transform(ts);
         let width = size.x.to_pt() * ts.sx.get().abs();
         let height = size.y.to_pt() * ts.sy.get().abs();
+        let descent = height * object.depth;
         out.push(Glyph {
             x: at.x.to_pt(),
-            baseline: at.y.to_pt() + height,
+            baseline: at.y.to_pt() + height - descent,
             width,
-            ascent: height,
-            descent: 0.0,
+            ascent: height - descent,
+            descent,
             text: OBJECT.to_owned(),
-            source: Some(source.clone()),
+            source: Some(object.source.clone()),
         });
     }
 
-    /// The bytes of the source the object drawn by the element `span` names
-    /// was set from, if it is one.
-    fn object_source(&self, span: Span) -> Option<&Range<usize>> {
+    /// The object drawn by the element `span` names, if it is one.
+    fn object_at(&self, span: Span) -> Option<&crate::Object> {
         if self.objects.is_empty() || span.id() != Some(self.main.id()) {
             return None;
         }

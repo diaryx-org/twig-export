@@ -31,14 +31,13 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
-use std::ops::Range;
 use std::sync::Arc;
 
 use crate::config::{Config, Document, weight_str};
 use crate::doc::{Doc, Idx};
 use crate::resolve::Resolved;
 use crate::style::{Align, Break, Style};
-use crate::{Hooks, Picture};
+use crate::{Hooks, Object, Picture};
 
 /// The template function [`emit_words`] defines, and its one parameter, the
 /// words. Leading underscores keep both out of the way of a config's own
@@ -89,19 +88,33 @@ struct Kept<'a> {
     files: RefCell<Vec<(String, Arc<[u8]>)>>,
     /// Each picture's path in the source, by its destination, once.
     paths: RefCell<HashMap<String, Option<String>>>,
-    objects: RefCell<Vec<Range<usize>>>,
+    objects: RefCell<Vec<Object>>,
     /// The blocks a room was asked for already: a block and its first
     /// child can start at the same byte.
     roomed: RefCell<HashSet<usize>>,
 }
 
+impl Kept<'_> {
+    /// The mark of a new object set from node `idx`, with `depth` of its
+    /// height under the baseline: what its call is written after.
+    fn mark(&self, doc: &Doc, idx: Idx, depth: f64) -> String {
+        let (from, to) = doc.node(idx).span;
+        let mut objects = self.objects.borrow_mut();
+        objects.push(Object {
+            source: from..to,
+            depth,
+        });
+        object_mark(objects.len() - 1)
+    }
+}
+
 /// What [`emit_words`] wrote: the source, the words, the files the source
-/// reads that are not on disk, and the bytes each object was set from.
+/// reads that are not on disk, and the objects.
 pub struct Emitted {
     pub typst: String,
     pub words: Vec<Word>,
     pub files: Vec<(String, Arc<[u8]>)>,
-    pub objects: Vec<Range<usize>>,
+    pub objects: Vec<Object>,
 }
 
 /// The mark an object's call is written after, `n` its number: a comment,
@@ -247,14 +260,55 @@ impl<'a> Cx<'a> {
     /// from the node's bytes of the source.
     fn object(&self, doc: &Doc, idx: Idx, call: &str) -> String {
         match self.kept {
-            Some(kept) => {
-                let (from, to) = doc.node(idx).span;
-                let mut objects = kept.objects.borrow_mut();
-                objects.push(from..to);
-                format!("{}#{call}", object_mark(objects.len() - 1))
-            }
+            Some(kept) => format!("{}#{call}", kept.mark(doc, idx, 0.0)),
             None => format!("#{call}"),
         }
+    }
+
+    /// Node `idx`, the formula `tex`, as markup: an object, as the host
+    /// draws it ([`Hooks::formula`]), or else its TeX, as code.
+    fn formula(&self, doc: &Doc, idx: Idx, tex: &str, display: bool) -> String {
+        self.drawn_formula(doc, idx, tex, display)
+            .unwrap_or_else(|| self.code(doc, idx, tex.trim(), None, display))
+    }
+
+    fn drawn_formula(&self, doc: &Doc, idx: Idx, tex: &str, display: bool) -> Option<String> {
+        let kept = self.kept?;
+        let f = kept.hooks.formula(doc.node(idx).span.0, tex, display)?;
+        let (width, depth, tall) = (f.width, f.depth, f.height + f.depth);
+        let sized = [width, depth, tall].iter().all(|s| s.is_finite());
+        if !sized || width <= 0.0 || tall <= 0.0 || !drawable(&f.svg) {
+            return None;
+        }
+        let mut files = kept.files.borrow_mut();
+        // A drawing called twice is one file.
+        let known = files.iter().find(|(_, b)| Arc::ptr_eq(b, &f.svg));
+        let path = known.map(|(path, _)| path.clone()).unwrap_or_else(|| {
+            let path = format!("/.twig/formulas/{}.svg", files.len());
+            files.push((path.clone(), f.svg));
+            path
+        });
+        // Read as text, to be inked where the text's colour is known. A
+        // fill that is no one colour (a gradient) is drawn black.
+        let svg = format!(
+            "bytes(read({}).replace(\"currentColor\", if type(text.fill) == color \
+             {{ text.fill.to-hex() }} else {{ \"#000000\" }})), format: \"svg\", alt: {}",
+            quote(&path),
+            quote(tex.trim())
+        );
+        let mark = kept.mark(doc, idx, depth / tall);
+        Some(if display {
+            // No wider than its column.
+            format!(
+                "#block(width: 100%, breakable: false, layout(room => align(center, \
+                 {mark}image({svg}, width: calc.min({width:.4}em.to-absolute(), room.width)))));"
+            )
+        } else {
+            format!(
+                "#context box(baseline: {depth:.4}em, {mark}image({svg}, width: {width:.4}em, \
+                 height: {tall:.4}em, fit: \"stretch\"));"
+            )
+        })
     }
 
     /// The room the host asked for under node `idx`, as markup, once.
@@ -378,8 +432,9 @@ fn template_source(cfg: &Config) -> String {
 /// author's text, and the words that fill them: the source defines one
 /// function, [`TEMPLATE`], which takes the words as an array of content
 /// and is the whole document. `hooks` say where its pictures are, and what
-/// room to leave for the host; each picture and each room is an object,
-/// its call marked with its number ([`object_at`]).
+/// room to leave for the host, and draw its formulas; each picture, room
+/// and drawn formula is an object, its call marked with its number
+/// ([`object_at`]).
 pub fn emit_words(doc: &Doc, cfg: &Config, resolved: &Resolved, hooks: &dyn Hooks) -> Emitted {
     let words = RefCell::new(Vec::new());
     let kept = Kept {
@@ -932,6 +987,11 @@ fn emit_inline(out: &mut String, doc: &Doc, cx: &Cx, idx: Idx) {
         "verbatim" | "code" => {
             let text = n.str_field("text").unwrap_or_default();
             inner.push_str(&cx.code(doc, idx, text, None, false));
+        }
+        "inline_math" | "display_math" => {
+            let tex = n.str_field("text").unwrap_or_default();
+            let display = n.kind == twig::Kind::DisplayMath;
+            inner.push_str(&cx.formula(doc, idx, tex, display));
         }
         "link" => {
             let dest = n.str_field("destination").unwrap_or_default();
