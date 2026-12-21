@@ -1,0 +1,63 @@
+label = "Classic"
+description = "A book's page: Literata, justified and indented on paper, ragged and spaced on screen."
+
+[page]
+numbering = "1"
+margin = { inside = "2.4cm", outside = "2cm", y = "2.4cm" }
+
+[screen]
+measure = "33em"
+side = "1.5em"
+top = "2em"
+bottom = "3em"
+
+[body]
+font = "serif"
+justify = true
+hyphenate = true
+leading = "0.68em"
+spacing = "0.68em"
+indent = "1.3em"
+
+[body.screen]
+spacing = "1.45em"
+indent = "0em"
+
+[heading]
+weight = "regular"
+above = "1.7em"
+below = "0.85em"
+
+[heading.1]
+size = "2.66em"
+weight = "medium"
+above = "4.522em"
+below = "2.261em"
+
+[heading.2]
+size = "1.68em"
+above = "2.856em"
+below = "1.428em"
+
+[heading.3]
+size = "1.15em"
+italic = true
+above = "1.5em"
+below = "0.7em"
+
+[heading.4]
+italic = true
+above = "1.3em"
+below = "0.6em"
+
+[quote]
+italic = true
+color = "quiet"
+left = "1.2em"
+bar = "0.6pt"
+
+[link]
+style = "underline"
+
+[list]
+marker = "–"

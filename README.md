@@ -127,6 +127,56 @@ The style vocabulary is **backend-neutral** (`font`, `size`, `weight`,
 it cannot express goes through a `[rule.raw]` block that names Typst
 explicitly, so reading a config makes obvious which parts are portable.
 
+## Templates
+
+`document.template` names a kind of page, which sets the page, the text and
+every element. twig-export has six: `classic`, `modern`, `editorial`, `mla`,
+`apa` and `manuscript`. Each is a file of settings with no Typst in it, in any
+language fig reads ([`templates/`](templates)), and so is one of your own:
+
+```toml
+label = "Lab Report"
+
+[page]
+margin = "1in"
+header = { left = "{course}", right = "{author.last} {page}", first-page = false }
+
+[body]
+font = ["Times New Roman", "serif"]   # looked for in order; serif is a face by word
+size = "12pt"                         # on paper; on a screen, the reader's own
+line-spacing = 2
+indent = "0.5in"
+
+[heading.1]
+align = "center"
+
+[references]
+titles = ["References"]
+hanging-indent = "0.5in"
+
+[[opening]]                           # what stands before the document's text, on paper
+lines = ["{author}", "{course}", "{date.day-first}"]
+
+[[field]]                             # what an editor asks the writer for
+key = "course"
+label = "Course"
+```
+
+`{course}` is the frontmatter's; `{page}`, `{pages}`, `{words}` and `{title}`
+(the frontmatter's, or the first heading) are the document's. A form follows a
+dot: `last` (a last name), `day-first` and `month-first` (a date), `rounded`,
+`upper`. What a document does not say is left out, with the words around it.
+Every key is in [`src/data.rs`](src/data.rs), and a mistake is named where it
+is, with what was likely meant.
+
+Saved as `lab.toml` in a folder given with `--templates`, it is
+`template = "@data/lab:0.1.0"`; `--check @data/lab:0.1.0` sets a sample in it.
+No text in the file can become code, so a host sets a document in one without
+the care it takes over a template written in Typst.
+
+A Typst package is a template too, named by its spec, and a Typst Universe
+template is made one by `--install` and `--adapt` (`src/adapt.rs`).
+
 ## The document's half
 
 The config decides what a document is *allowed* to say about itself. A

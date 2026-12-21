@@ -19,10 +19,13 @@
 //! ships three, served from memory under the `twig` namespace
 //! (`@twig/classic:0.1.0`); any other is a package on disk, laid out as
 //! Typst lays out its own (`namespace/name/version/`), and named by its
-//! spec. A package is a twig-export template when its `typst.toml` has a
+//! spec. Those three, and any a person writes without Typst, are data
+//! ([`crate::data`]): a file of settings over one shared function, served
+//! from memory like the built-ins, under `data`. A package is a twig-export template when its `typst.toml` has a
 //! `[tool.twig]` table: the name a menu shows, and the layouts it sets.
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
@@ -33,38 +36,84 @@ pub const NAMESPACE: &str = "twig";
 /// The version every built-in template is served at.
 pub const VERSION: &str = "0.1.0";
 
-/// A template twig-export ships.
+/// A template twig-export ships: a data template ([`crate::data`]).
 pub struct Builtin {
     pub name: &'static str,
-    /// Its `typst.toml`.
-    pub manifest: &'static str,
-    /// Its entrypoint, `lib.typ`.
-    pub source: &'static str,
+    /// Its file, in TOML: what a person who wants one like it copies.
+    pub file: &'static str,
 }
 
-macro_rules! builtin {
-    ($name:literal) => {
-        Builtin {
+macro_rules! builtins {
+    ($($name:literal),* $(,)?) => {
+        /// Every template twig-export ships.
+        pub const BUILTIN: &[Builtin] = &[$(Builtin {
             name: $name,
-            manifest: include_str!(concat!("../templates/", $name, "/typst.toml")),
-            source: include_str!(concat!("../templates/", $name, "/lib.typ")),
-        }
+            file: include_str!(concat!("../templates/", $name, ".toml")),
+        }),*];
+
+        /// The names a config can give `document.template` for a built-in.
+        pub const NAMES: &[&str] = &[$($name),*];
     };
 }
 
-/// Every template twig-export ships.
-pub const BUILTIN: &[Builtin] = &[
-    builtin!("classic"),
-    builtin!("modern"),
-    builtin!("editorial"),
-];
-
-/// The names a config can give `document.template` for a built-in.
-pub const NAMES: &[&str] = &["classic", "modern", "editorial"];
+builtins!("classic", "modern", "editorial", "mla", "apa", "manuscript");
 
 /// The built-in template named `name`.
 pub fn builtin(name: &str) -> Option<&'static Builtin> {
     BUILTIN.iter().find(|b| b.name == name)
+}
+
+/// Whether `template` is data ([`crate::data`]), a built-in or a host's own:
+/// one with no code in it of its writer's, safe to set in a host's process.
+pub fn is_data(template: &str) -> bool {
+    builtin(template).is_some()
+        || Spec::parse(template).is_some_and(|s| s.namespace == crate::data::NAMESPACE)
+}
+
+/// The data template named `name` in `dir`: its file, in the first of
+/// [`crate::data::EXTENSIONS`] there is one in.
+pub fn data_in(dir: &Path, name: &str) -> Option<PathBuf> {
+    // A spec's name is letters, digits, `-` and `_`: never a path.
+    Spec::parse(&data_spec(name))?;
+    crate::data::EXTENSIONS
+        .iter()
+        .map(|e| dir.join(format!("{name}.{e}")))
+        .find(|p| p.is_file())
+}
+
+/// What names the data template in the file `name.toml`.
+pub fn data_spec(name: &str) -> String {
+    format!("@{}/{name}:{VERSION}", crate::data::NAMESPACE)
+}
+
+/// The data template in the file at `path`.
+pub fn read_data(path: &Path) -> Result<crate::data::Template> {
+    let text =
+        std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    let lang = path.extension().and_then(|e| e.to_str()).unwrap_or("toml");
+    crate::data::Template::parse(&text, lang)
+        .with_context(|| format!("in the template {}", path.display()))
+}
+
+/// Every data template in `dir`: its name, its file, and the template, or
+/// what is wrong with it. In the order of their names.
+pub fn data(dir: &Path) -> Vec<(String, PathBuf, Result<crate::data::Template>)> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| Some(e.path().file_stem()?.to_str()?.to_owned()))
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+        .into_iter()
+        .filter_map(|name| {
+            let path = data_in(dir, &name)?;
+            let read = read_data(&path);
+            Some((name, path, read))
+        })
+        .collect()
 }
 
 /// The package a config's `document.template` names: a built-in by its
@@ -192,9 +241,39 @@ impl Manifest {
 }
 
 impl Builtin {
+    /// Its file, read.
+    pub fn data(&self) -> crate::data::Template {
+        crate::data::Template::parse(self.file, "toml").expect("a built-in template reads")
+    }
+
+    /// Its `typst.toml`.
+    pub fn manifest_text(&self) -> &'static str {
+        &self.written().0
+    }
+
+    /// Its entrypoint, `lib.typ`.
+    pub fn source(&self) -> &'static str {
+        &self.written().1
+    }
+
     /// Its manifest, read.
     pub fn manifest(&self) -> Manifest {
-        Manifest::parse(self.manifest).expect("a built-in template's manifest reads")
+        Manifest::parse(self.manifest_text()).expect("a built-in template's manifest reads")
+    }
+
+    /// Its package's two files, written the first time a document is set in
+    /// it.
+    fn written(&self) -> &'static (String, String) {
+        static WRITTEN: [OnceLock<(String, String)>; BUILTIN.len()] =
+            [const { OnceLock::new() }; BUILTIN.len()];
+        let at = BUILTIN
+            .iter()
+            .position(|b| b.name == self.name)
+            .expect("one of the built-ins");
+        WRITTEN[at].get_or_init(|| {
+            let t = self.data();
+            (t.manifest(self.name), t.source())
+        })
     }
 }
 
@@ -316,7 +395,7 @@ pub fn inline(typ: &str) -> String {
             .and_then(|(name, _)| builtin(name));
         match template {
             Some(t) => {
-                out.push_str(t.source);
+                out.push_str(t.source());
                 out.push('\n');
             }
             None => out.push_str(line),
@@ -347,7 +426,7 @@ mod tests {
         assert_eq!(NAMES.len(), BUILTIN.len());
         for name in NAMES {
             let b = builtin(name).expect("a template for every name");
-            assert!(b.source.contains("#let twig-template("), "{name}");
+            assert!(b.source().contains("#let twig-template = "), "{name}");
             let m = b.manifest();
             assert_eq!(m.package.name, *name);
             assert_eq!(m.package.version, VERSION);
@@ -379,7 +458,7 @@ mod tests {
         let typ = "#import \"@twig/modern:0.1.0\": twig-template\n\
                    #import \"@preview/x:1.0.0\": y\nbody\n";
         let out = inline(typ);
-        assert!(out.contains("#let twig-template("));
+        assert!(out.contains("#let twig-template = "));
         assert!(out.contains("#import \"@preview/x:1.0.0\": y\nbody\n"));
         assert!(!out.contains("@twig/"));
     }

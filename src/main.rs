@@ -60,6 +60,11 @@ struct Args {
     #[arg(long)]
     packages: Vec<PathBuf>,
 
+    /// A folder of data templates, a file of settings each: `essay.toml` in
+    /// it is the template `@data/essay:0.1.0`.
+    #[arg(long, value_name = "DIR")]
+    templates: Option<PathBuf>,
+
     /// Fetch a Typst Universe package (`@preview/name:1.0.0`), and every
     /// package it imports, into the first `--packages` folder.
     #[arg(long, value_name = "SPEC")]
@@ -94,7 +99,7 @@ fn run() -> Result<()> {
         adapt(spec, &args.packages)?;
     }
     if let Some(template) = &args.check {
-        check(template, &args.packages)?;
+        check(template, &args.packages, args.templates.as_deref())?;
     }
     let Some(input) = &args.input else {
         return Ok(());
@@ -152,7 +157,12 @@ fn run() -> Result<()> {
             match ext.as_str() {
                 "typ" => std::fs::write(path, twig_export::templates::inline(&rendered.typst))
                     .with_context(|| format!("writing {}", path.display())),
-                "pdf" => write_pdf(path, &rendered.typst, &args.packages),
+                "pdf" => write_pdf(
+                    path,
+                    &rendered.typst,
+                    &args.packages,
+                    args.templates.as_deref(),
+                ),
                 "html" | "htm" => write_html(path, &rendered.typst),
                 other => bail!(
                     "unknown output extension {other:?} (expected .typ, .pdf, .html, or .htm)"
@@ -162,20 +172,40 @@ fn run() -> Result<()> {
     }
 }
 
+/// Where templates are found: `--packages`, and `--templates`.
 #[cfg(feature = "pdf")]
-fn write_pdf(path: &std::path::Path, typ: &str, packages: &[PathBuf]) -> Result<()> {
-    use twig_export::pdf::{Packages, Typesetter};
+fn sources(packages: &[PathBuf], data: Option<&std::path::Path>) -> twig_export::pdf::Packages {
+    let found = twig_export::pdf::Packages::new(packages.iter().cloned());
+    match data {
+        Some(dir) => found.with_data(dir),
+        None => found,
+    }
+}
+
+#[cfg(feature = "pdf")]
+fn write_pdf(
+    path: &std::path::Path,
+    typ: &str,
+    packages: &[PathBuf],
+    data: Option<&std::path::Path>,
+) -> Result<()> {
+    use twig_export::pdf::Typesetter;
     let cwd = std::env::current_dir().unwrap_or_else(|_| ".".into());
     // As typst-cli does: a template that dates a document by today sets.
     let bytes = Typesetter::new()
-        .with_packages(Packages::new(packages.iter().cloned()))
+        .with_packages(sources(packages, data))
         .with_today(Some(today()))
         .pdf(typ, &cwd)?;
     std::fs::write(path, bytes).with_context(|| format!("writing {}", path.display()))
 }
 
 #[cfg(not(feature = "pdf"))]
-fn write_pdf(_path: &std::path::Path, _typ: &str, _packages: &[PathBuf]) -> Result<()> {
+fn write_pdf(
+    _path: &std::path::Path,
+    _typ: &str,
+    _packages: &[PathBuf],
+    _data: Option<&std::path::Path>,
+) -> Result<()> {
     bail!(
         "this build has no PDF backend (built without the `pdf` feature).\n\
          Emit Typst with `-o out.typ` and compile it separately."
@@ -255,16 +285,16 @@ fn adapt(s: &str, packages: &[PathBuf]) -> Result<()> {
     for (arg, keys) in &adapter.args {
         eprintln!("  {arg}: from {}", keys.join(" or "));
     }
-    check(&adapter.spec.to_string(), packages)
+    check(&adapter.spec.to_string(), packages, None)
 }
 
 #[cfg(feature = "pdf")]
-fn check(template: &str, packages: &[PathBuf]) -> Result<()> {
-    use twig_export::pdf::{Packages, Typesetter};
-    use twig_export::templates::{Manifest, builtin};
-    let manifest = match builtin(template) {
-        Some(b) => b.manifest(),
-        None => {
+fn check(template: &str, packages: &[PathBuf], data: Option<&std::path::Path>) -> Result<()> {
+    use twig_export::pdf::Typesetter;
+    use twig_export::templates::{Manifest, is_data};
+    let layouts = match is_data(template) {
+        true => vec!["paged".to_owned(), "reflow".to_owned()],
+        false => {
             let spec = spec(template)?;
             let dir = packages
                 .iter()
@@ -272,24 +302,22 @@ fn check(template: &str, packages: &[PathBuf]) -> Result<()> {
                 .find(|d| d.is_dir())
                 .with_context(|| format!("{template} is in none of the --packages folders"))?;
             let toml = std::fs::read_to_string(dir.join("typst.toml"))?;
-            Manifest::parse(&toml)?
+            let manifest = Manifest::parse(&toml)?;
+            let twig = manifest.twig().with_context(|| {
+                format!("{template} has no [tool.twig]: it is not a twig-export template")
+            })?;
+            twig.layouts.clone()
         }
     };
-    let twig = manifest.twig().with_context(|| {
-        format!("{template} has no [tool.twig]: it is not a twig-export template")
-    })?;
     Typesetter::new()
-        .with_packages(Packages::new(packages.iter().cloned()))
-        .check(template, &twig.layouts)?;
-    eprintln!(
-        "twig-export: {template} sets, {}",
-        twig.layouts.join(" and ")
-    );
+        .with_packages(sources(packages, data))
+        .check(template, &layouts)?;
+    eprintln!("twig-export: {template} sets, {}", layouts.join(" and "));
     Ok(())
 }
 
 #[cfg(not(feature = "pdf"))]
-fn check(_template: &str, _packages: &[PathBuf]) -> Result<()> {
+fn check(_template: &str, _packages: &[PathBuf], _data: Option<&std::path::Path>) -> Result<()> {
     bail!("this build has no Typst (built without the `pdf` feature)")
 }
 

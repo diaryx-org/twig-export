@@ -40,6 +40,8 @@ use crate::templates;
 #[derive(Clone, Debug, Default)]
 pub struct Packages {
     dirs: Vec<PathBuf>,
+    /// The folder of the host's data templates, if it has one.
+    data: Option<PathBuf>,
 }
 
 impl Packages {
@@ -48,7 +50,17 @@ impl Packages {
     pub fn new(dirs: impl IntoIterator<Item = PathBuf>) -> Self {
         Packages {
             dirs: dirs.into_iter().collect(),
+            data: None,
         }
+    }
+
+    /// These, and the data templates in `dir`, a file each
+    /// ([`crate::data`]): read again for each document set, so a template
+    /// being edited shows as it was last saved.
+    #[cfg(feature = "pdf")]
+    pub fn with_data(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.data = Some(dir.into());
+        self
     }
 
     /// The folders searched, in order.
@@ -65,11 +77,21 @@ impl Packages {
             let Some(t) = builtin else {
                 return Err(PackageError::NotFound(spec.clone()).into());
             };
-            return match path.get_without_slash() {
-                "typst.toml" => Ok(Bytes::from_string(t.manifest)),
-                "lib.typ" => Ok(Bytes::from_string(t.source)),
-                other => Err(FileError::NotFound(other.into())),
+            return written(path, || t.manifest_text().into(), || t.source().into());
+        }
+        // Never from a folder of packages: a data template is set in the
+        // host's own process because what sets it is written here.
+        if spec.namespace == crate::data::NAMESPACE {
+            let found = self
+                .data
+                .as_deref()
+                .and_then(|dir| templates::data_in(dir, &spec.name));
+            let Some(file) = found else {
+                return Err(PackageError::NotFound(spec.clone()).into());
             };
+            let t = templates::read_data(&file)
+                .map_err(|e| FileError::Other(Some(EcoString::from(format!("{e:#}")))))?;
+            return written(path, || t.manifest(&spec.name), || t.source());
         }
         let at = |dir: &Path| {
             dir.join(spec.namespace.as_str())
@@ -94,6 +116,20 @@ impl Packages {
         }
         #[cfg(not(feature = "network"))]
         Err(PackageError::NotFound(spec.clone()).into())
+    }
+}
+
+/// The file at `path` of a package that is not on disk: its manifest, or its
+/// entrypoint.
+fn written(
+    path: &VirtualPath,
+    manifest: impl FnOnce() -> String,
+    source: impl FnOnce() -> String,
+) -> FileResult<Bytes> {
+    match path.get_without_slash() {
+        "typst.toml" => Ok(Bytes::from_string(manifest())),
+        "lib.typ" => Ok(Bytes::from_string(source())),
+        other => Err(FileError::NotFound(other.into())),
     }
 }
 

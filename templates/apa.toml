@@ -1,0 +1,76 @@
+label = "APA Student Paper"
+description = "A student's paper as the APA's seventh edition sets it: a title page, one inch around, double-spaced, the page's number over each page."
+
+[page]
+margin = "1in"
+header = { right = "{page}" }
+
+[body]
+font = ["Times New Roman", "TeX Gyre Termes", "Liberation Serif", "Libertinus Serif"]
+size = "12pt"
+line-spacing = 2
+indent = "0.5in"
+indent-every = true
+
+[body.screen]
+line-spacing = 1.5
+
+[heading.1]
+align = "center"
+
+[heading.3]
+italic = true
+
+[quote]
+left = "0.5in"
+
+[table]
+lines = "rows"
+
+[references]
+titles = ["References", "Reference"]
+hanging-indent = "0.5in"
+new-page = true
+
+# The title page: the title three or four lines down, then who and what for.
+[[opening]]
+lines = ["{title}"]
+align = "center"
+weight = "bold"
+above = "7em"
+below = "2.3em"
+
+[[opening]]
+lines = ["{author}", "{affiliation}", "{course}", "{instructor}", "{date.month-first}"]
+align = "center"
+page-break = true
+
+[[field]]
+key = "title"
+label = "Title"
+example = "Notes on the Analytical Engine"
+
+[[field]]
+key = "author"
+label = "Your name"
+example = "Ada Lovelace"
+
+[[field]]
+key = "affiliation"
+label = "Department and school"
+example = "Department of Mathematics, University of London"
+
+[[field]]
+key = "course"
+label = "Course"
+example = "MATH 101: Computation"
+
+[[field]]
+key = "instructor"
+label = "Instructor"
+example = "Professor Babbage"
+
+[[field]]
+key = "date"
+label = "Due date"
+example = "2026-12-21"

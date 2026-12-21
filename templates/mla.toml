@@ -1,0 +1,68 @@
+label = "MLA Paper"
+description = "A student's paper as the MLA Handbook sets it: one inch around, Times, double-spaced, your name and the page over each page."
+
+[page]
+margin = "1in"
+header = { right = "{author.last} {page}" }
+
+[body]
+font = ["Times New Roman", "TeX Gyre Termes", "Liberation Serif", "Libertinus Serif"]
+size = "12pt"
+line-spacing = 2
+indent = "0.5in"
+indent-every = true
+
+[body.screen]
+line-spacing = 1.5
+
+# The document's first heading is its title, centred and plain.
+[heading.1]
+weight = "regular"
+align = "center"
+
+[heading.3]
+weight = "regular"
+italic = true
+
+[heading.4]
+weight = "regular"
+italic = true
+
+[quote]
+left = "0.5in"
+
+[break]
+text = "* * *"
+
+[references]
+titles = ["Works Cited", "Work Cited", "Works Consulted"]
+hanging-indent = "0.5in"
+new-page = true
+
+[[opening]]
+lines = ["{author}", "{instructor}", "{course}", "{date.day-first}"]
+
+[[opening]]
+lines = ["{title}"]
+align = "center"
+untitled-only = true
+
+[[field]]
+key = "author"
+label = "Your name"
+example = "Ada Lovelace"
+
+[[field]]
+key = "instructor"
+label = "Instructor"
+example = "Professor Babbage"
+
+[[field]]
+key = "course"
+label = "Course"
+example = "English 101"
+
+[[field]]
+key = "date"
+label = "Date"
+example = "2026-12-21"

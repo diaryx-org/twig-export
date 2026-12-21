@@ -135,7 +135,8 @@ fn a_template_twig_export_does_not_have_is_refused() {
     .err()
     .expect("refused");
     assert!(
-        err.to_string().contains("classic, modern, editorial"),
+        err.to_string()
+            .contains("classic, modern, editorial, mla, apa, manuscript"),
         "{err:#}"
     );
 }

@@ -1,0 +1,74 @@
+label = "Manuscript"
+description = "Fiction as an editor is sent it: your address and the word count, the title halfway down, double-spaced, each chapter on a page of its own."
+
+[page]
+margin = "1in"
+header = { right = "{author.last} / {title} / {page}", first-page = false }
+
+[body]
+font = ["Times New Roman", "TeX Gyre Termes", "Liberation Serif", "Libertinus Serif"]
+size = "12pt"
+line-spacing = 2
+indent = "0.5in"
+indent-every = true
+
+[body.screen]
+line-spacing = 1.5
+
+# The document's first heading is the title; a second-level one, a chapter.
+[heading.1]
+weight = "regular"
+align = "center"
+above = "14em"
+
+[heading.2]
+weight = "regular"
+align = "center"
+new-page = true
+above = "14em"
+below = "3em"
+
+[quote]
+left = "0.5in"
+right = "0.5in"
+
+# A scene's end.
+[break]
+text = "#"
+
+[[opening]]
+lines = ["{author}", "{address}", "{phone}", "{email}"]
+right = ["about {words.rounded} words"]
+line-spacing = 1
+
+[[opening]]
+lines = ["{title}"]
+align = "center"
+above = "14em"
+untitled-only = true
+
+[[opening]]
+lines = ["by {byline}"]
+align = "center"
+below = "2.3em"
+place = "after-title"
+
+[[field]]
+key = "author"
+label = "Your name"
+example = "Mary Shelley"
+
+[[field]]
+key = "byline"
+label = "The name it is by"
+example = "Mary Shelley"
+
+[[field]]
+key = "address"
+label = "Address"
+example = "24 Chester Square, London"
+
+[[field]]
+key = "email"
+label = "Email"
+example = "mary@example.com"

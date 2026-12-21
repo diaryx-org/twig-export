@@ -1,0 +1,91 @@
+label = "Modern"
+description = "A note's page: Atkinson Hyperlegible Next, ragged, its paragraphs marked by space."
+
+[page]
+numbering = "1 / 1"
+number-align = "right"
+margin = "2.2cm"
+
+[screen]
+measure = "38em"
+side = "1.4em"
+top = "1.8em"
+bottom = "3em"
+
+[colors.light]
+ink = "#1d1d1f"
+quiet = "#6e6e73"
+rule = "#d2d2d7"
+tint = "#f2f2f5"
+paper = "#ffffff"
+accent = "#0a66d6"
+
+[colors.dark]
+ink = "#ececef"
+quiet = "#a1a1a6"
+rule = "#3a3a3c"
+tint = "#2c2c2e"
+paper = "#1c1c1e"
+accent = "#4ea1ff"
+
+[body]
+font = "sans-serif"
+leading = "0.78em"
+spacing = "1.5em"
+
+[heading]
+weight = "bold"
+above = "1.6em"
+below = "0.7em"
+
+[heading.1]
+size = "2.45em"
+above = "3.92em"
+below = "1.715em"
+
+[heading.2]
+size = "1.62em"
+above = "2.592em"
+below = "1.134em"
+
+[heading.3]
+size = "1.12em"
+above = "1.792em"
+below = "0.784em"
+
+[heading.4]
+color = "quiet"
+
+[quote]
+color = "quiet"
+left = "1em"
+pad = "0.15em"
+bar = "2.5pt"
+bar-color = "accent"
+
+[code]
+size = "0.9em"
+tint-inline = true
+pad-x = "1em"
+pad-y = "0.85em"
+radius = "6pt"
+
+[link]
+style = "color"
+
+[list]
+marker = "•"
+marker-color = "quiet"
+indent = "0.2em"
+
+[table]
+line-width = "0.6pt"
+pad-x = "0.65em"
+pad-y = "0.5em"
+
+[break]
+line-width = "0.6pt"
+
+[footnote]
+line-length = 30
+line-width = "0.6pt"

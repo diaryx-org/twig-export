@@ -33,6 +33,7 @@
 //! than incidental.
 
 pub mod config;
+pub mod data;
 pub mod doc;
 pub mod meta;
 pub mod resolve;
@@ -57,6 +58,8 @@ pub mod tiles;
 
 #[cfg(feature = "install")]
 pub mod install;
+#[cfg(feature = "install")]
+pub mod universe;
 
 pub mod adapt;
 

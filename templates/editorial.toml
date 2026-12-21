@@ -1,0 +1,103 @@
+label = "Editorial"
+description = "A magazine's page: Literata with Atkinson headings, sections in tracked capitals."
+
+[page]
+numbering = "1"
+number-align = "right"
+margin = { x = "2.8cm", top = "2.6cm", bottom = "2.8cm" }
+
+[screen]
+measure = "35em"
+side = "1.5em"
+top = "2.2em"
+bottom = "3em"
+
+[colors.light]
+ink = "#191919"
+quiet = "#66625c"
+rule = "#c9c5bd"
+tint = "#f5f3ef"
+paper = "#ffffff"
+accent = "#b23a1d"
+
+[colors.dark]
+ink = "#e9e7e3"
+quiet = "#9d9a95"
+rule = "#4b4945"
+tint = "#272624"
+paper = "#1a1918"
+accent = "#e07a5f"
+
+[body]
+font = "serif"
+justify = true
+hyphenate = true
+leading = "0.7em"
+spacing = "1.4em"
+
+[heading]
+font = "sans-serif"
+weight = "bold"
+above = "1.44em"
+below = "0.75em"
+
+[heading.1]
+size = "2.8em"
+above = "1.96em"
+below = "1.68em"
+underline = "1.2pt"
+underline-gap = "0.63em"
+
+[heading.2]
+size = "0.984em"
+color = "accent"
+capitals = true
+tracking = "0.118em"
+above = "2.28em"
+below = "0.96em"
+
+[heading.3]
+size = "1.05em"
+above = "1.47em"
+below = "0.63em"
+
+[heading.4]
+size = "0.95em"
+color = "quiet"
+above = "1.368em"
+below = "0.7125em"
+
+[quote]
+size = "1.15em"
+italic = true
+left = "1.5em"
+right = "1.5em"
+pad = "0.3em"
+
+[code]
+size = "0.86em"
+pad-x = "1em"
+pad-y = "0.8em"
+radius = "0pt"
+
+[link]
+style = "color"
+
+[list]
+marker = "•"
+marker-color = "accent"
+indent = "0.3em"
+
+[table]
+lines = "rows"
+line-width = "0.4pt"
+head-width = "0.8pt"
+pad-y = "0.5em"
+
+[break]
+line-width = "0.8pt"
+
+[footnote]
+line-length = 20
+line-width = "0.8pt"
+line-color = "accent"
