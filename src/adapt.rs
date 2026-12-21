@@ -242,8 +242,10 @@ impl Shape {
     /// The Typst that makes `v` this shape.
     fn call(&self, v: &str) -> String {
         let keys = |ks: &[String]| {
-            let q: Vec<String> = ks.iter().map(|k| format!("{k:?}")).collect();
-            format!("({},)", q.join(", "))
+            // A comma after each: `("name",)` is a list and `("name")` is
+            // not, and a list of none is `()`.
+            let q: String = ks.iter().map(|k| format!("{k:?},")).collect();
+            format!("({q})")
         };
         match self {
             Shape::Text => format!("_text({v})"),
@@ -488,5 +490,16 @@ mod tests {
         assert_eq!(call.function, "report");
         let names: Vec<&str> = call.args.iter().map(|(n, _)| n.as_str()).collect();
         assert_eq!(names, ["doc-title", "author"]);
+    }
+
+    /// A starter whose people are written with nothing in common gives no
+    /// keys to fill in.
+    #[test]
+    fn a_list_of_no_keys_is_an_empty_list() {
+        assert_eq!(Shape::People(vec![]).call("v"), "_people(v, ())");
+        assert_eq!(
+            Shape::People(vec!["name".into()]).call("v"),
+            "_people(v, (\"name\",))"
+        );
     }
 }
