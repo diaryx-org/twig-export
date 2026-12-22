@@ -15,7 +15,7 @@ default = ["pdf", "network"]
 # toolchain. Off by default in CI's fast lane: without it the crate still
 # emits `.typ`, which is where all the interesting logic lives and where every
 # golden test runs.
-pdf = ["dep:typst", "dep:typst-pdf", "dep:typst-kit", "dep:typst-layout", "dep:typst-hyphenate"]
+pdf = ["dep:typst", "dep:typst-pdf", "dep:typst-kit", "dep:typst-layout", "dep:typst-hyphenate", "dep:ttf-parser"]
 # `pdf::Typesetter::svg`: each page as an SVG, for a preview to draw what the
 # PDF will be without reading the PDF back.
 svg = ["pdf", "dep:typst-svg"]
@@ -91,6 +91,9 @@ typst-layout = { git = "https://github.com/diaryx-org/typst", branch = "twig", o
 typst-hyphenate = { git = "https://github.com/diaryx-org/typst", branch = "twig", optional = true }
 typst-html = { git = "https://github.com/diaryx-org/typst", branch = "twig", optional = true, default-features = false }
 typst-svg = { git = "https://github.com/diaryx-org/typst", branch = "twig", optional = true, default-features = false }
+# A glyph by its index, to ask Typst how it is drawn (src/drawing.rs): the
+# version Typst takes.
+ttf-parser = { version = "0.25", optional = true, default-features = false }
 # 0.5 is on fig 7. The library alone: its default `cli` feature is the
 # command line.
 fig-schema = { version = "0.5", default-features = false }

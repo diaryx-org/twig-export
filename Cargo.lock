@@ -2243,6 +2243,7 @@ dependencies = [
  "fig-zon",
  "serde",
  "serde_json",
+ "ttf-parser",
  "twig-djot",
  "twig-doc",
  "twig-html",

@@ -54,6 +54,9 @@ pub mod fonts;
 pub mod pdf;
 
 #[cfg(feature = "pdf")]
+pub mod drawing;
+
+#[cfg(feature = "pdf")]
 pub mod tiles;
 
 #[cfg(feature = "install")]

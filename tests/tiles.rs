@@ -121,3 +121,79 @@ fn a_tile_holds_what_is_drawn_past_its_blocks_frame() {
         assert!(y < t.height, "a line at {y}, below the tile's {}", t.height);
     }
 }
+
+/// A tile of writing is said as what to draw, every glyph the page has on it
+/// where the page has it; one with a picture in it is not.
+#[test]
+fn a_tile_of_text_is_a_drawing() {
+    use twig_export::drawing::Item;
+    let ts = Typesetter::new();
+    let layout = set(&ts, DOC, &reflowed());
+    let mut drawn = Vec::new();
+    let mut paths = 0;
+    for t in layout.tiles() {
+        for item in t.drawing().expect("text and rules alone").items {
+            match item {
+                Item::Glyphs {
+                    face,
+                    size,
+                    glyphs,
+                    transform: [a, b, c, d, e, f],
+                    ..
+                } => {
+                    assert!(size > 0.0 && !face.as_ref().is_empty());
+                    drawn.extend(glyphs.iter().map(|g| {
+                        let x = a * g.x + c * g.y + e;
+                        (x, b * g.x + d * g.y + f + t.top)
+                    }));
+                }
+                Item::Path { .. } => paths += 1,
+                Item::Clip { .. } | Item::Unclip => {}
+            }
+        }
+    }
+    assert!(paths > 0, "the rule and the table's lines");
+    let page = &layout.pages()[0];
+    assert_eq!(drawn.len(), page.glyphs.len());
+    for g in &page.glyphs {
+        assert!(
+            drawn
+                .iter()
+                .any(|(x, y)| (x - g.x).abs() < 0.01 && (y - g.baseline).abs() < 0.01),
+            "{:?} at {}, {}",
+            g.text,
+            g.x,
+            g.baseline
+        );
+    }
+
+    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    let picture = format!("Text.\n\n![a dot](data:image/png;base64,{png})\n");
+    let layout = set(&ts, &picture, &reflowed());
+    let tiles = layout.tiles();
+    assert!(tiles.iter().any(|t| t.drawing().is_some()));
+    assert!(tiles.iter().any(|t| t.drawing().is_none()));
+}
+
+/// A drawing's colours are sRGB, whatever space the document's are in.
+#[test]
+fn a_drawings_colours_are_srgb() {
+    use twig_export::drawing::Item;
+    let ts = Typesetter::new();
+    for (written, [r, g, b, a]) in [
+        ("rgb(255, 0, 0, 50%)", [1.0, 0.0, 0.0, 0.5]),
+        ("oklch(62.8%, 0.2577, 29.23deg)", [1.0, 0.0, 0.0, 1.0]),
+        ("luma(20%)", [0.2, 0.2, 0.2, 1.0]),
+    ] {
+        let mut cfg = reflowed();
+        cfg.document.raw_preamble = Some(format!("#show \"Text\": set text(fill: {written})"));
+        let layout = set(&ts, "Text.\n", &cfg);
+        let found = layout.tiles().iter().any(|t| {
+            t.drawing().unwrap().items.iter().any(|i| {
+                matches!(i, Item::Glyphs { fill, .. }
+                    if fill.iter().zip([r, g, b, a]).all(|(x, y)| (x - y).abs() < 0.02))
+            })
+        });
+        assert!(found, "{written}");
+    }
+}

@@ -40,11 +40,17 @@ pub struct Tile {
     /// A hash of what it draws, relative to its top: two tiles with the same
     /// key draw the same picture.
     pub key: u128,
-    /// What it draws, for [`crate::pdf::Typesetter::tile_svg`], the one thing
-    /// that draws a tile by itself. Without `svg` nothing does, and a tile
-    /// keeps only its key.
-    #[cfg(feature = "svg")]
+    /// What it draws, for [`Tile::drawing`] and [`crate::pdf::Layout::tile_svg`].
     pub(crate) frame: Frame,
+}
+
+impl Tile {
+    /// What it draws, from its own top left, for a renderer to draw itself;
+    /// `None` if there is something in it a [`Drawing`](crate::drawing) does
+    /// not say, and it is to be drawn from its SVG.
+    pub fn drawing(&self) -> Option<crate::drawing::Drawing> {
+        crate::drawing::drawing(&self.frame)
+    }
 }
 
 /// One thing on a page, where it is, how far down it reaches, and the block
@@ -96,7 +102,6 @@ pub(crate) fn tiles(document: &PagedDocument, block_at: BlockAt) -> Vec<Tile> {
                 height: height.to_pt(),
                 width: width.to_pt(),
                 key,
-                #[cfg(feature = "svg")]
                 frame: tile,
             });
         }
