@@ -29,11 +29,11 @@ use crate::config::Document;
 /// Map a language name — a `metadata.lang` fence tag, or a config file
 /// extension — to a fig parser.
 ///
-/// fig's core names no language (fig 6), so each arm asks the language's
-/// own crate for its format, which registers it the first time. JSONC and
-/// JSON5 are dialects fig-json registers beside JSON, found by name after.
-/// `fig` is kept beside `figl`, the native dialect's name since fig 5, so a
-/// `---fig` fence or a `.fig` config still reads.
+/// fig's core names no language, so each arm asks the language's own crate
+/// for its format, which registers it the first time. JSONC and JSON5 are
+/// dialects fig-json registers beside JSON, found by name after. `fig` is
+/// another spelling of `figl`, the native dialect's name, for a `---fig` fence
+/// or a `.fig` config.
 pub fn fig_format(lang: &str) -> Option<fig::Format> {
     match lang.trim().to_ascii_lowercase().as_str() {
         "json" => fig_json::format().ok(),
@@ -168,7 +168,7 @@ mod tests {
     }
 
     /// Every name maps to a registered fig format, the JSON dialects
-    /// included: fig 7 has none until a language crate registers it.
+    /// included: fig has none until a language crate registers it.
     #[test]
     fn every_language_name_resolves() {
         for (lang, text) in [

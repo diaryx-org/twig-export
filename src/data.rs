@@ -17,8 +17,8 @@
 //! ```
 //!
 //! One Typst function, `templates/base.typ`, sets every data template; the
-//! file is its argument. The three templates twig-export has always shipped
-//! are data too, so any of them is something to copy and change.
+//! file is its argument. The templates twig-export ships are data too, so any
+//! of them is something to copy and change.
 //!
 //! ── Why the file cannot run code ───────────────────────────────────────────
 //! [`SHAPE`] says what every key is, and is both the check and the

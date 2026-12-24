@@ -10,14 +10,14 @@
 
 [document]
 # Deliberately blank: paper size, margins, fonts — all of it is the
-# template's job now, set inside `setup.with(...)` below rather than here.
+# template's job, set inside `setup.with(...)` below rather than here.
 #
 # `title`/`author` ARE bound below, same as any other config — twig-export
-# still emits `#set document(title: ..., author: ...)` from them, same as
-# always. `title-page` is cleared instead of left at its default: the
-# template draws its own title page, and there is no separate "suppress"
-# knob for that — `title-page` is a normal field like any other, and this is
-# what setting it to nothing looks like.
+# emits `#set document(title: ..., author: ...)` from them.
+# `title-page` is cleared instead of left at its default: the template draws
+# its own title page, and there is no separate "suppress" knob for that —
+# `title-page` is a normal field like any other, and this is what setting it
+# to nothing looks like.
 title-page = ""
 from-metadata = { title = "title", author = "author" }
 
@@ -25,8 +25,8 @@ from-metadata = { title = "title", author = "author" }
 # interpolated by twig-export itself (see `interpolate_doc` in
 # `src/typst_emit.rs`) against the SAME resolved `title`/`author` that
 # `#set document(...)` used, BEFORE this text ever reaches Typst. Reading them
-# back via Typst's own `context document.title` was tried first and looks
-# like it should work in isolation, but folklore's `lib.typ` does `set
+# back via Typst's own `context document.title` looks like it should work, and
+# does in isolation, but folklore's `lib.typ` does `set
 # document(title: work-title, ...)` AND reuses that same `work-title` inside
 # its per-page running header — feed it a live `context` reference and Typst
 # ends up resolving `document.title` in terms of itself on every page,
@@ -71,9 +71,8 @@ raw.before = "#major-break"
 # `::lorem{count=150}` -> `#lorem(int("150"))`. ONE rule, not one per count:
 # `{{attr.count}}` reads the matched node's OWN `count` attribute, whatever it
 # is, and `interpolate` always substitutes it as a quoted Typst string — so
-# `int(...)` converts it to the number `#lorem` wants. This used to be four
-# rules, one per literal count in the document; a count this config never
-# anticipated now renders instead of silently matching nothing.
+# `int(...)` converts it to the number `#lorem` wants. A rule per literal count
+# would silently match nothing for a count this config never anticipated.
 [[rule]]
 select = "container[name=lorem]"
 raw.before = "#lorem(int({{attr.count}}))"

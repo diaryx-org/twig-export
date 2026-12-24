@@ -7,13 +7,12 @@
 //! incomplete... do not rely on this feature for production use cases." So
 //! unlike `pdf`, this feature defaults off.
 //!
-//! It is not just an upstream disclaimer, either — testing it against this
-//! crate's own output found that Typst's HTML converter has no case for
-//! `align(..)[..]` or `pad(..)[..]` calls and silently drops their *content*
-//! (not just the styling) rather than erroring. `typst_emit.rs` now emits
-//! those as scoped `#set` rules instead, which HTML export does handle, but
-//! any new PDF-oriented construct added there should be checked against this
-//! backend before being trusted.
+//! It is not just an upstream disclaimer, either: Typst's HTML converter has
+//! no case for `align(..)[..]` or `pad(..)[..]` calls and silently drops their
+//! *content* (not just the styling) rather than erroring. `typst_emit.rs`
+//! emits those as scoped `#set` rules, which HTML export does handle; any new
+//! PDF-oriented construct added there should be checked against this backend
+//! before being trusted.
 //!
 //! See [`crate::typst_world`] for the shared `World` implementation.
 

@@ -8,8 +8,8 @@
 //! `Document::query()` returns — the ids we need to attach style rules to
 //! nodes — but its payload projection is lossy for our purposes: it has
 //! `level`/`destination`/`name`/`attrs`, and NOT a code block's `lang`, an
-//! ordered list's `numbering`/`start`, a task item's `checked`, or a metadata
-//! island's `lang`. A PDF renderer needs all four.
+//! ordered list's `numbering`/`start`, or a metadata island's `lang`. A PDF
+//! renderer needs all three.
 //!
 //! `Document::ast_json()` carries every payload (verified: `numbering`,
 //! `start`, `tight`, `checked`, `lang`, `alignment`, `colspan`/`rowspan`,
@@ -27,16 +27,17 @@
 //! root. Those differ, because a footnote *definition* is parsed into a node
 //! with `parent == None` that is not among the root's descendants — it is
 //! reachable by id, and by the `footnote_reference` that names it, but not by
-//! walking children. On `examples/report.md` the arena holds 116 nodes and the
-//! tree holds 113; the three extra are one `footnote` and its `para`/`str`.
+//! walking children. On `examples/report.md` the arena holds three nodes the
+//! tree does not: one `footnote` and its `para`/`str`.
 //!
 //! So the tree half of the zip walks the flat array's own links
 //! (`first_child`/`next_sibling`) from the root, which yields exactly the node
 //! sequence `ast_json` emits, in the same order, regardless of where the arena
 //! happens to place anything. Detached subtrees are then ingested separately
 //! ([`ingest_detached`]) so that footnote bodies still render and still match
-//! selectors — they just carry `FlatNode`'s thinner payload projection, which
-//! for a footnote body (paragraphs and text) loses nothing that matters.
+//! selectors — they just carry a thinner payload (`flat_payload`), which loses
+//! nothing for a footnote body of paragraphs and text. A code block or a list
+//! in a footnote is set without its `lang`, `numbering` or `checked`.
 //!
 //! ── Why not reimplement the selector engine ────────────────────────────────
 //! The config surface is *defined* in terms of twig's CSS-lite selectors
@@ -248,10 +249,10 @@ fn preorder(id: NodeId, by_id: &HashMap<NodeId, &twig::FlatNode>, out: &mut Vec<
 /// Ingest a subtree that the JSON walk never saw, from `FlatNode` alone.
 ///
 /// The payload is reconstructed from the flat projection, so these nodes carry
-/// `level`/`text`/`destination`/`name`/`head`/`alignment` and not the fields
-/// only `ast_json` emits (`lang`, `numbering`, `checked`, …). For the one
-/// construct that lands here today — a footnote body, which is paragraphs and
-/// inline text — that is the full set of fields anything reads.
+/// `level`/`text`/`destination`/`name`/`head` and nothing else `ast_json`
+/// emits (`lang`, `numbering`, `alignment`, `checked`, …). For the one
+/// construct that lands here, a footnote body, that is every field anything
+/// reads while the body is paragraphs and inline text.
 fn ingest_detached(
     id: NodeId,
     parent: Option<Idx>,

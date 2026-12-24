@@ -153,9 +153,9 @@ fn every_builtin_passes_the_check_an_editor_makes() {
 
 /// A block quote stands off the paragraphs around it by the paragraph's
 /// own spacing, give or take its template's inset, and not by the 2.4em
-/// above and 1.8em below Typst gives a quote: a template that drew its
-/// quote as a block of its own took those up, and set what looked like a
-/// blank line over it. Without a template too, and so in any template.
+/// above and 1.8em below Typst gives a quote, which a template that draws
+/// its quote as a block of its own would take up, setting what looks like
+/// a blank line over it. Without a template too, and so in any template.
 #[test]
 fn a_quote_is_spaced_as_a_paragraph_is() {
     const SRC: &str = "One.\n\nTwo.\n\n> Quoted.\n\nThree.\n";

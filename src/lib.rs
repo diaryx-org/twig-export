@@ -3,13 +3,12 @@
 //! metadata to styling.
 //!
 //! ── Why this is a separate crate from twig ─────────────────────────────────
-//! Twig's charter says it supports "round-trippable" formats and explicitly
-//! rules out first-class presentation formats like PDF (`twig.md`). But its
-//! architecture already anticipates one: `crates/twig/src/format.rs` splits
-//! `Format` (what twig can PARSE) from `Target` (what twig can WRITE)
-//! specifically so that an *export-only* target — one nothing reads back,
-//! `reads_back_as = null` — is expressible, and twig's `docs/DESIGN.md` names
-//! PDF as the motivating case.
+//! Twig's README says it supports "round-trippable" formats and explicitly
+//! rules out first-class presentation formats like PDF. But its architecture
+//! anticipates one: `crates/twig/src/format.rs` in twig splits `Format` (what
+//! twig can PARSE) from `Target` (what twig can WRITE), so that an
+//! *export-only* target, one nothing reads back, is expressible, and twig's
+//! `docs/DESIGN.md` names PDF as the motivating case.
 //!
 //! So this crate is that target, built outside twig's tree where the
 //! presentation concerns live. It consumes twig's published AST and adds
@@ -186,10 +185,9 @@ impl Hooks for NoHooks {}
 
 /// Opt-in syntax to parse with, named as twig names its Markdown features.
 ///
-/// twig 6 has no `MarkdownExtensions`: a language declares named features and
-/// a parse lays the ones asked for over its row. A format that does not
-/// declare one of these ignores it, as twig 3 ignored Markdown's extensions
-/// for every other format — see [`Extensions::features_for`].
+/// A twig language declares named features, and a parse lays the ones asked
+/// for over its row. A format that does not declare one of these ignores it —
+/// see [`Extensions::features_for`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Extensions {
     /// Generic directives (`:name`, `::name`, `:::name`).

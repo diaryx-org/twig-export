@@ -21,12 +21,11 @@
 //! every property of the first.
 //!
 //! ── Why lengths are strings ────────────────────────────────────────────────
-//! `"2.5cm"`, `"11pt"`, `"0.65em"`, `"80%"` — a length is parsed and validated
-//! by [`crate::config`] at load time (so a typo is a config error with a line
-//! reference, not a mystery in the output) but carried as the authored string.
-//! Round-tripping the authored spelling keeps `--dump-config` honest and means
-//! a relative unit like `em` stays relative rather than being resolved against
-//! a font size we do not know yet.
+//! `"2.5cm"`, `"11pt"`, `"0.65em"`, `"80%"` — a length is validated by
+//! [`crate::schema`] at load time (so a typo is a config error with the
+//! field's path, not a mystery in the output) but carried as the authored
+//! string, so a relative unit like `em` stays relative rather than being
+//! resolved against a font size we do not know yet.
 
 use serde::{Deserialize, Serialize};
 
@@ -51,7 +50,8 @@ pub struct Style {
     pub strike: Option<bool>,
 
     // ── Block layout ──────────────────────────────────────────────────────
-    /// Baseline-to-baseline spacing within a block.
+    /// Space between the lines of a block, from one's foot to the next one's
+    /// head: Typst's `par.leading`, not a baseline-to-baseline distance.
     pub leading: Option<String>,
     pub space_before: Option<String>,
     pub space_after: Option<String>,
@@ -87,9 +87,9 @@ pub struct Style {
     pub numbering: Option<String>,
 
     // ── Escape hatch ──────────────────────────────────────────────────────
-    /// Backend-specific passthrough. Deliberately its own field with a
-    /// backend name in it, so that reading a config makes it obvious which
-    /// parts are portable and which are not.
+    /// Backend-specific passthrough. Deliberately a field of its own, so that
+    /// reading a config makes it obvious which parts are portable and which
+    /// are not.
     pub raw: Option<RawTypst>,
 }
 
@@ -97,8 +97,8 @@ pub struct Style {
 ///
 /// This exists because a neutral vocabulary that covers *everything* is just
 /// Typst with worse ergonomics — but a config where the escape hatch is
-/// invisible is a config you cannot port. Naming the field `raw.typst` makes
-/// the coupling explicit at the point of use.
+/// invisible is a config you cannot port. A `raw` table of its own makes the
+/// coupling explicit at the point of use.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default, rename_all = "kebab-case")]
 pub struct RawTypst {

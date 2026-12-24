@@ -15,14 +15,15 @@
 //! A template is code someone else wrote, run over the reader's document.
 //! Typst confines a package to its own files: a path a package names
 //! resolves inside the package, so a template cannot read the document's
-//! folder, or anything beside it, and set it into the page. twig-export
-//! ships three, served from memory under the `twig` namespace
-//! (`@twig/classic:0.1.0`); any other is a package on disk, laid out as
-//! Typst lays out its own (`namespace/name/version/`), and named by its
-//! spec. Those three, and any a person writes without Typst, are data
-//! ([`crate::data`]): a file of settings over one shared function, served
-//! from memory like the built-ins, under `data`. A package is a twig-export template when its `typst.toml` has a
-//! `[tool.twig]` table: the name a menu shows, and the layouts it sets.
+//! folder, or anything beside it, and set it into the page. The ones
+//! twig-export ships ([`BUILTIN`]) are served from memory under the `twig`
+//! namespace (`@twig/classic:0.1.0`); any other is a package on disk, laid out
+//! as Typst lays out its own (`namespace/name/version/`), and named by its
+//! spec. The built-ins, and any a person writes without Typst, are data
+//! ([`crate::data`]): a file of settings over one shared function, a person's
+//! served from memory like the built-ins, under `data`. A package is a
+//! twig-export template when its `typst.toml` has a `[tool.twig]` table: the
+//! name a menu shows, and the layouts it sets.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;

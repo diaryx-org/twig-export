@@ -1,6 +1,5 @@
-//! The CLI. Deliberately thin — argv in, one call into the library, bytes out
-//! — following twig's own "modest, clean CLI" principle (`DESIGN.md`): plain
-//! stdout/stderr, no logging framework, no colour machinery.
+//! The CLI. Deliberately thin — argv in, one call into the library, bytes out:
+//! plain stdout/stderr, no logging framework, no colour machinery.
 
 use std::io::Write as _;
 use std::path::PathBuf;

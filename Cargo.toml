@@ -12,9 +12,8 @@ rust-version = "1.92"
 [features]
 default = ["pdf", "network"]
 # Link the Typst compiler in-process so `-o out.pdf` needs no external
-# toolchain. Off by default in CI's fast lane: without it the crate still
-# emits `.typ`, which is where all the interesting logic lives and where every
-# golden test runs.
+# toolchain. Without it the crate still emits `.typ`, which is where all the
+# interesting logic lives and where every golden test runs.
 pdf = ["dep:typst", "dep:typst-pdf", "dep:typst-kit", "dep:typst-layout", "dep:typst-hyphenate", "dep:ttf-parser"]
 # `pdf::Typesetter::svg`: each page as an SVG, for a preview to draw what the
 # PDF will be without reading the PDF back.
@@ -35,9 +34,9 @@ network = ["install", "typst-kit/system-packages", "typst-kit/system-downloader"
 install = ["pdf", "typst-kit/universe-packages"]
 
 [dependencies]
-# The document AST. Published as `twig-doc`; imported as `twig`. twig 7 is
-# pure Rust and its core names no language: each format twig-export reads is
-# a crate of its own whose `format()` registers it on first use.
+# The document AST. Published as `twig-doc`; imported as `twig`. Its core
+# names no language: each format twig-export reads is a crate of its own whose
+# `format()` registers it on first use.
 #
 # Default features off: twig-doc's `fig` feature is `twig::meta` (unused here —
 # frontmatter is read off the AST's `metadata` node, see src/meta.rs) and a
@@ -50,7 +49,7 @@ twig-html = "7"
 twig-xml = "7"
 # Parses the config file AND the frontmatter. `metadata.lang` names exactly the
 # languages fig speaks, so one parser covers both. fig's core names no
-# language (6.0): each is a crate that registers it, brought here without its
+# language: each is a crate that registers it, brought here without its
 # own `serde` feature since typed deserialization goes through
 # `fig::from_slice` in a format handle, behind fig's `serde`.
 fig = { version = "7", features = ["serde"] }
@@ -94,8 +93,8 @@ typst-svg = { git = "https://github.com/diaryx-org/typst", branch = "twig", opti
 # A glyph by its index, to ask Typst how it is drawn (src/drawing.rs): the
 # version Typst takes.
 ttf-parser = { version = "0.25", optional = true, default-features = false }
-# 0.5 is on fig 7. The library alone: its default `cli` feature is the
-# command line.
+# The release on the same fig as above. The library alone: its default `cli`
+# feature is the command line.
 fig-schema = { version = "0.5", default-features = false }
 
 [lib]

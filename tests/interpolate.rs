@@ -1,17 +1,16 @@
-//! `{{...}}` interpolation in raw-Typst config fields — the fix for "one rule
-//! per value" (see `src/typst_emit.rs`'s `interpolate`/`interpolate_node`/
-//! `interpolate_doc`).
+//! `{{...}}` interpolation in raw-Typst config fields, so that one rule does
+//! for every value (see `src/typst_emit.rs`'s
+//! `interpolate`/`interpolate_node`/`interpolate_doc`).
 //!
 //! These go through the real pipeline (`render`), not just the interpolation
 //! function in isolation: the point being proven is that a single rule with a
-//! placeholder now covers every value a document actually uses, which only
+//! placeholder covers every value a document actually uses, which only
 //! `render`'s match-count bookkeeping can show.
 
 use twig_export::{config::Config, render};
 
 /// One rule, `{{attr.count}}`, must cover every `count` a document uses —
-/// that is the whole feature. Before interpolation this needed one rule per
-/// distinct count (see `examples/folklore-book.toml`'s history).
+/// that is the whole feature.
 #[test]
 fn one_rule_with_a_placeholder_covers_every_attribute_value() {
     let source = "::lorem{count=150}\n\n::lorem{count=42}\n";

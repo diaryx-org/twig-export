@@ -23,8 +23,7 @@
 //! ── What is deliberately NOT used ─────────────────────────────────────────
 //! `fig_schema::Presentation` (icons, tints) carries display hints for an
 //! editor UI over a config file. twig-export is a batch renderer with no such
-//! surface, so every rule here uses `Presentation::default()`. If a config
-//! editor ever wants one, the hints belong in these same rules.
+//! surface, so no rule here sets one. If a config editor ever wants one, the hints belong in these same rules.
 
 use anyhow::{Result, bail};
 use fig::Value;
@@ -35,8 +34,7 @@ use fig_schema::{
 /// A constraint on one config field.
 ///
 /// `fig_schema` is generic over this type by design — it never learns a
-/// consumer's vocabulary — so the four shapes twig-export actually needs live
-/// here.
+/// consumer's vocabulary — so the shapes twig-export needs live here.
 #[derive(Debug, Clone)]
 pub enum Constraint {
     /// A controlled vocabulary. `closed` decides reject versus warn.
@@ -235,8 +233,8 @@ fn vocab(values: &[&str], closed: bool) -> Constraint {
 
 fn rule(segs: Vec<Seg2>, ty: FieldType, constraint: Option<Constraint>) -> FieldRule<Constraint> {
     // The builder rather than a struct expression: `FieldRule` is
-    // `#[non_exhaustive]` since fig-schema 0.2, so a field it gains later
-    // arrives as its default here instead of as a compile error.
+    // `#[non_exhaustive]`, so a field fig-schema adds to it arrives as its
+    // default here.
     FieldRule::new(PathPat(segs.into_iter().map(Seg2::into_pat).collect()))
         .ty(ty)
         .constraint_opt(constraint)

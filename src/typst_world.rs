@@ -283,7 +283,7 @@ pub(crate) fn fonts() -> FontStore {
 }
 
 /// The fonts Typst ships with. Read here and nowhere else, and never
-/// inlined: each place that called `typst_kit::fonts::embedded` itself was
+/// inlined: each place that calls `typst_kit::fonts::embedded` itself is
 /// compiled with a copy of all ten megabytes.
 #[inline(never)]
 pub(crate) fn embedded() -> Vec<(Font, FontInfo)> {
@@ -348,12 +348,13 @@ impl World for ExportWorld {
     }
 }
 
-/// The two things diaryx-org's Typst fork adds, used the way the content
-/// route will: a template evaluated as Typst, called by `compile_with` with a
-/// body built in Rust, whose text carries a raw-range span into a Markdown
-/// file Typst never reads. If a rebase of the fork drops either patch, this
-/// stops compiling; if `compile_with` stops laying out the body, or a glyph
-/// stops carrying its span, it fails.
+/// `compile_with` and `Span::from_range`, which diaryx-org's Typst fork adds,
+/// used the way [`crate::pdf::Typesetter::lay_out`] uses them: a template
+/// evaluated as Typst, called by `compile_with` with a body built in Rust,
+/// whose text carries a raw-range span into a Markdown file Typst never reads.
+/// If a rebase of the fork drops either patch, this stops compiling; if
+/// `compile_with` stops laying out the body, or a glyph stops carrying its
+/// span, it fails.
 #[cfg(all(test, feature = "pdf"))]
 mod fork_tests {
     use super::*;
