@@ -31,6 +31,13 @@
 //! top of it — see [`typst_emit`] for why that split is load-bearing rather
 //! than incidental.
 
+// With every feature on, since a link into a module resolves only where its
+// feature is.
+#![cfg_attr(
+    all(feature = "html", feature = "network", feature = "svg"),
+    deny(rustdoc::broken_intra_doc_links)
+)]
+
 pub mod config;
 pub mod data;
 pub mod doc;

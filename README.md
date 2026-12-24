@@ -192,6 +192,7 @@ cargo build                          # with the in-process Typst compiler
 cargo build --no-default-features    # Typst emission only; no PDF, builds fast
 cargo build --features html          # + experimental HTML export
 cargo test
+cargo doc --no-deps --document-private-items --all-features    # fails on a broken doc link
 ```
 
 The `pdf` feature links the Typst compiler in-process, so a single binary

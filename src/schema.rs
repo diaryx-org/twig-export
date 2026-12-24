@@ -23,7 +23,8 @@
 //! ── What is deliberately NOT used ─────────────────────────────────────────
 //! `fig_schema::Presentation` (icons, tints) carries display hints for an
 //! editor UI over a config file. twig-export is a batch renderer with no such
-//! surface, so no rule here sets one. If a config editor ever wants one, the hints belong in these same rules.
+//! surface, so no rule here sets one. If a config editor ever wants one,
+//! the hints belong in these same rules.
 
 use anyhow::{Result, bail};
 use fig::Value;

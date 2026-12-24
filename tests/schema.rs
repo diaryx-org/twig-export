@@ -11,6 +11,7 @@
 //! field fails a test" rather than "someone remembers".
 
 use twig_export::config::{DOC_FIELD_NAMES, Document};
+use twig_export::meta::apply_metadata;
 use twig_export::schema::{BOX_KEYS, DOCUMENT_KEYS, RAW_KEYS, STYLE_KEYS};
 use twig_export::style::{Align, BoxStyle, Break, RawTypst, Style, Weight};
 
@@ -155,6 +156,12 @@ fn doc_field_names_match_what_field_as_str_resolves() {
             "DOC_FIELD_NAMES lists {name:?}, but field_as_str doesn't resolve it"
         );
     }
+    for name in DOCUMENT_KEYS {
+        assert!(
+            doc.field_as_str(name).is_none() || DOC_FIELD_NAMES.contains(name),
+            "field_as_str resolves {name:?}, but DOC_FIELD_NAMES doesn't list it"
+        );
+    }
     // `align`/`from-metadata` are real `Document` fields, but neither is a
     // `{{doc.NAME}}`-resolvable string (`align` is an enum, `from-metadata`
     // is the binding table itself) — they must NOT be in the vocabulary.
@@ -163,5 +170,24 @@ fn doc_field_names_match_what_field_as_str_resolves() {
             !DOC_FIELD_NAMES.contains(&name),
             "{name:?} must not be a valid {{{{doc.NAME}}}} target"
         );
+    }
+}
+
+/// What `[document.from-metadata]` can write is what `field_as_str` reads
+/// back: a field in one and not the other is a binding that never fires, or
+/// one that `{{doc.NAME}}` cannot see.
+#[test]
+fn from_metadata_writes_the_fields_field_as_str_reads() {
+    let meta = [("key".to_string(), serde_json::json!(3))].into();
+    for name in DOCUMENT_KEYS {
+        let mut doc = Document {
+            from_metadata: [(name.to_string(), "key".to_string())].into(),
+            ..Default::default()
+        };
+        let written = apply_metadata(&mut doc, &meta).is_empty();
+        assert_eq!(written, DOC_FIELD_NAMES.contains(name), "{name:?}");
+        if written {
+            assert_eq!(doc.field_as_str(name).as_deref(), Some("3"), "{name:?}");
+        }
     }
 }
