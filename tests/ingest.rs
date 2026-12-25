@@ -80,7 +80,7 @@ fn detached_footnote_definitions_are_ingested_with_their_label() {
     assert_eq!(
         fnote.str_field("label"),
         Some("a"),
-        "the label is in neither projection and must be read off the source span"
+        "the label comes from the node table, the one surface that writes it"
     );
     assert!(fnote.parent.is_none(), "it is a detached root");
     assert!(!fnote.children.is_empty(), "its body must come with it");
@@ -159,4 +159,40 @@ fn an_invalid_selector_names_its_rule() {
         .unwrap_err()
         .to_string();
     assert!(err.contains("rule #1"), "{err}");
+}
+
+/// A footnote body is parked outside the document tree, so it is ingested
+/// apart from the `ast_json` walk; its blocks still carry every payload the
+/// rest of the document does — a ticked box, a code block's language, a
+/// lettered list's numbering — and render with them.
+#[test]
+fn footnote_bodies_keep_their_payloads() {
+    let src = "Main.[^n]\n\n[^n]: Note.\n\n    - [x] done\n\n    ``` rust\n    fn main() {}\n    ```\n\n    a) one\n    b) two\n";
+    let mut td = twig::Document::parse(src.as_bytes(), twig_djot::format()).unwrap();
+    let doc = Doc::ingest(&mut td, src).unwrap();
+    let get = |kind: twig::Kind| doc.nodes.iter().find(|n| n.kind == kind).unwrap();
+
+    assert_eq!(get(twig::Kind::Footnote).str_field("label"), Some("n"));
+    assert_eq!(
+        get(twig::Kind::TaskListItem).bool_field("checked"),
+        Some(true)
+    );
+    assert_eq!(get(twig::Kind::CodeBlock).str_field("lang"), Some("rust"));
+    assert_eq!(
+        get(twig::Kind::OrderedList).str_field("numbering"),
+        Some("lower_alpha")
+    );
+
+    let typst = twig_export::render(
+        src,
+        twig_djot::format(),
+        &Config::default(),
+        Default::default(),
+    )
+    .unwrap()
+    .typst;
+    let note = &typst[typst.find("#footnote[").expect("the note is set")..];
+    assert!(note.contains("fill: black"), "the box is ticked: {note}");
+    assert!(note.contains("lang: \"rust\""), "{note}");
+    assert!(note.contains("numbering: \"a.\""), "{note}");
 }

@@ -35,9 +35,9 @@
 //! sequence `ast_json` emits, in the same order, regardless of where the arena
 //! happens to place anything. Detached subtrees are then ingested separately
 //! ([`ingest_detached`]) so that footnote bodies still render and still match
-//! selectors — they just carry a thinner payload (`flat_payload`), which loses
-//! nothing for a footnote body of paragraphs and text. A code block or a list
-//! in a footnote is set without its `lang`, `numbering` or `checked`.
+//! selectors. Their payloads come from `Document::node_table()`, which writes
+//! every arena node, detached ones included, with the same payload fields
+//! `ast_json` does, one row per `NodeId`.
 //!
 //! ── Why not reimplement the selector engine ────────────────────────────────
 //! The config surface is *defined* in terms of twig's CSS-lite selectors
@@ -215,9 +215,21 @@ impl Doc {
 
         // Everything the tree walk did not reach: footnote definitions and
         // anything else twig parks outside the document tree.
-        for n in &flat {
-            if n.parent.is_none() && n.id.0 != root_id {
-                ingest_detached(n.id.0, None, &by_id, source, &mut nodes);
+        let detached: Vec<NodeId> = flat
+            .iter()
+            .filter(|n| n.parent.is_none() && n.id.0 != root_id)
+            .map(|n| n.id.0)
+            .collect();
+        if !detached.is_empty() {
+            let table: Json =
+                serde_json::from_slice(&td.node_table().context("twig node_table failed")?)
+                    .context("twig emitted an unparseable node table")?;
+            let rows = table
+                .get("nodes")
+                .and_then(Json::as_array)
+                .context("twig's node table has no `nodes`")?;
+            for id in detached {
+                ingest_detached(id, None, &by_id, rows, &mut nodes);
             }
         }
 
@@ -246,35 +258,38 @@ fn preorder(id: NodeId, by_id: &HashMap<NodeId, &twig::FlatNode>, out: &mut Vec<
     }
 }
 
-/// Ingest a subtree that the JSON walk never saw, from `FlatNode` alone.
-///
-/// The payload is reconstructed from the flat projection, so these nodes carry
-/// `level`/`text`/`destination`/`name`/`head` and nothing else `ast_json`
-/// emits (`lang`, `numbering`, `alignment`, `checked`, …). For the one
-/// construct that lands here, a footnote body, that is every field anything
-/// reads while the body is paragraphs and inline text.
+/// Ingest a subtree that the JSON walk never saw: its tree from `FlatNode`,
+/// its payloads from the node table's row for each id (`rows[id]`), which
+/// carries every field `ast_json` would, a footnote's `label` among them.
 fn ingest_detached(
     id: NodeId,
     parent: Option<Idx>,
     by_id: &HashMap<NodeId, &twig::FlatNode>,
-    source: &str,
+    rows: &[Json],
     out: &mut Vec<Node>,
 ) -> Option<Idx> {
     let fl = by_id.get(&id)?;
     let idx = out.len();
     let span = (fl.span.start, fl.span.end);
 
-    let mut payload = flat_payload(fl);
-    // A footnote definition's LABEL is in neither projection: `ast_json` never
-    // emits the node, and `FlatNode` has no field for it. Recover it from the
-    // source the way twig itself says to — every node carries a byte span into
-    // the real input, and slicing it is the authoritative read.
-    if fl.kind == twig::Kind::Footnote
-        && let Some(label) = footnote_label(source, span)
-        && let Some(map) = payload.as_object_mut()
-    {
-        map.insert("label".into(), Json::String(label));
+    // Everything in the row that is not structure is payload, as in `build`.
+    let mut payload = rows
+        .get(id as usize)
+        .and_then(Json::as_object)
+        .cloned()
+        .unwrap_or_default();
+    for structural in [
+        "parent",
+        "span",
+        "content_span",
+        "spelling",
+        "attrs",
+        "attrs_span",
+    ] {
+        payload.remove(structural);
     }
+    payload.insert("kind".into(), Json::String(fl.kind.to_string()));
+    let payload = Json::Object(payload);
 
     out.push(Node {
         kind: fl.kind.clone(),
@@ -289,44 +304,13 @@ fn ingest_detached(
     let mut kids = Vec::new();
     let mut child = fl.first_child.map(|c| c.0);
     while let Some(c) = child {
-        if let Some(k) = ingest_detached(c, Some(idx), by_id, source, out) {
+        if let Some(k) = ingest_detached(c, Some(idx), by_id, rows, out) {
             kids.push(k);
         }
         child = by_id.get(&c).and_then(|n| n.next_sibling).map(|s| s.0);
     }
     out[idx].children = kids;
     Some(idx)
-}
-
-/// The label out of a `[^label]: …` definition, read off the source span.
-fn footnote_label(source: &str, span: (usize, usize)) -> Option<String> {
-    let text = source.get(span.0..span.1)?;
-    let rest = text.trim_start().strip_prefix("[^")?;
-    let end = rest.find(']')?;
-    Some(rest[..end].to_string())
-}
-
-/// A `FlatNode`'s payload fields as a JSON object, so [`Node::str_field`] and
-/// friends work uniformly across both ingest paths.
-fn flat_payload(fl: &twig::FlatNode) -> Json {
-    let mut map = serde_json::Map::new();
-    map.insert("kind".into(), Json::String(fl.kind.to_string()));
-    if let Some(l) = fl.level {
-        map.insert("level".into(), Json::from(l));
-    }
-    if let Some(t) = &fl.text {
-        map.insert("text".into(), Json::String(t.clone()));
-    }
-    if let Some(d) = &fl.destination {
-        map.insert("destination".into(), Json::String(d.clone()));
-    }
-    if let Some(n) = &fl.name {
-        map.insert("name".into(), Json::String(n.clone()));
-    }
-    if let Some(h) = fl.head {
-        map.insert("head".into(), Json::Bool(h));
-    }
-    Json::Object(map)
 }
 
 /// Recursive half of [`Doc::ingest`]: consume one JSON node and its subtree,
