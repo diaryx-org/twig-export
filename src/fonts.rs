@@ -30,6 +30,10 @@
 //! and the models by which lines of Burmese, Khmer, Lao and Thai are broken
 //! ([`SEGMENTS`], for text in one of them).
 //!
+//! Without the `highlight` feature a shelf cannot read the syntaxes: what can,
+//! a module the program fetches when they are first wanted, say, is given with
+//! [`highlight_by`](Shelf::highlight_by) before they are.
+//!
 //! What one program has on its shelf another can be given: its
 //! [catalogue](Shelf::catalog) and the files [given](Shelf::given) to it.
 //!
@@ -43,10 +47,14 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use typst::foundations::Bytes;
-use typst::text::{Font, FontBook, FontInfo, RawSyntax};
+use typst::text::{Font, FontBook, FontInfo};
 use typst::utils::LazyHash;
 use typst_hyphenate::Lang;
 use typst_kit::fonts::FontStore;
+
+#[cfg(not(feature = "highlight"))]
+pub use typst::text::RawHighlighter;
+pub use typst::text::{RawPiece, RawSyntax};
 
 /// The file of every syntax code is highlighted with.
 pub const SYNTAXES: &str = "syntaxes.bin";
@@ -77,6 +85,7 @@ struct Entry {
 /// Typst ships with, as files. The fonts: each one's name, by its PostScript
 /// name (`LibertinusSerif-Regular.otf`), and its bytes. In the order a
 /// document finds them in.
+#[cfg(feature = "highlight")]
 pub fn embedded() -> Vec<(String, Vec<u8>)> {
     crate::typst_world::embedded()
         .into_iter()
@@ -102,6 +111,7 @@ pub fn embedded() -> Vec<(String, Vec<u8>)> {
 
 /// The catalogue of `files`, each a name and its bytes, as JSON: what
 /// [`Shelf::new`] reads. A font earlier in it is found before a later one.
+#[cfg(feature = "highlight")]
 pub fn catalog<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> String {
     let entries: Vec<Entry> = files
         .into_iter()
@@ -147,6 +157,9 @@ struct State {
     fonts: Vec<Option<Font>>,
     /// The syntaxes, once theirs is.
     syntaxes: Option<RawSyntax>,
+    /// What highlights code by them.
+    #[cfg(not(feature = "highlight"))]
+    highlighter: Option<RawHighlighter>,
     /// The bytes of the files given that are not fonts.
     data: HashMap<usize, Bytes>,
 }
@@ -185,6 +198,8 @@ impl Shelf {
             files: vec![File::Away; files.len()],
             fonts: vec![None; places.len()],
             syntaxes: None,
+            #[cfg(not(feature = "highlight"))]
+            highlighter: None,
             data: HashMap::new(),
         };
         Ok(Shelf(Arc::new(Inner {
@@ -196,6 +211,23 @@ impl Shelf {
             places,
             state: Mutex::new(state),
         })))
+    }
+
+    /// What highlights code by the [`SYNTAXES`] this shelf is given from here
+    /// on, having been given them itself.
+    #[cfg(not(feature = "highlight"))]
+    pub fn highlight_by(&self, highlighter: RawHighlighter) {
+        self.state().highlighter = Some(highlighter);
+    }
+
+    #[cfg(feature = "highlight")]
+    fn read_syntaxes(&self, dump: &[u8]) -> Option<RawSyntax> {
+        RawSyntax::from_dump(dump)
+    }
+
+    #[cfg(not(feature = "highlight"))]
+    fn read_syntaxes(&self, _: &[u8]) -> Option<RawSyntax> {
+        self.state().highlighter.map(RawSyntax::by)
     }
 
     /// Put `file`'s bytes on the shelf: whether it is in the catalogue and
@@ -210,7 +242,7 @@ impl Shelf {
         let data = Bytes::new(data);
         let mut whole = data.len() == self.0.sizes[at];
         // Read before the shelf is held: they are a megabyte.
-        let syntaxes = (whole && file == SYNTAXES).then(|| RawSyntax::from_dump(&data));
+        let syntaxes = (whole && file == SYNTAXES).then(|| self.read_syntaxes(&data));
         let mut state = self.state();
         if let Some(read) = syntaxes {
             whole = read.is_some();
@@ -332,7 +364,7 @@ pub(crate) enum Fonts {
     /// not have it.
     Read {
         store: FontStore,
-        syntaxes: fn() -> RawSyntax,
+        syntaxes: fn() -> Option<RawSyntax>,
         patterns: fn(Lang) -> &'static [u8],
         segments: fn() -> &'static [u8],
     },
@@ -351,7 +383,10 @@ impl Fonts {
     pub(crate) fn read(store: FontStore) -> Fonts {
         Fonts::Read {
             store,
-            syntaxes: RawSyntax::embedded,
+            #[cfg(feature = "highlight")]
+            syntaxes: || Some(RawSyntax::embedded()),
+            #[cfg(not(feature = "highlight"))]
+            syntaxes: || None,
             patterns: Lang::patterns,
             segments: || typst::text::SEGMENTS,
         }
@@ -360,10 +395,12 @@ impl Fonts {
     /// The syntaxes for code in `lang`, or a note of them in `missed`.
     pub(crate) fn syntaxes(&self, lang: &str, missed: &Mutex<Missed>) -> Option<RawSyntax> {
         let shelf = match self {
-            Fonts::Read { syntaxes, .. } => return Some(syntaxes()),
+            Fonts::Read { syntaxes, .. } => return syntaxes(),
             Fonts::Shelf(shelf) => shelf,
         };
-        if !shelf.highlights(lang) {
+        // With the feature, Typst highlights its own languages without asking.
+        let typst = matches!(lang, "typ" | "typst" | "typc" | "typm");
+        if !typst && !shelf.highlights(lang) {
             return None;
         }
         let at = shelf.at(SYNTAXES)?;
@@ -440,7 +477,7 @@ impl fmt::Display for Missing {
 
 impl std::error::Error for Missing {}
 
-#[cfg(all(test, feature = "svg", feature = "language"))]
+#[cfg(all(test, feature = "svg", feature = "language", feature = "highlight"))]
 mod tests {
     use std::path::Path;
 

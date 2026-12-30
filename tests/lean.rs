@@ -9,12 +9,12 @@
 //!
 //! ```sh
 //! cargo test --test lean --features svg
-//! cargo test --test lean --no-default-features --features typeset,svg
+//! cargo test --test lean --no-default-features --features typeset,svg,highlight
 //! ```
 //!
 //! `UPDATE_GOLDEN=1` with the first writes the file again, where the pages
 //! are meant to have changed.
-#![cfg(feature = "svg")]
+#![cfg(all(feature = "svg", feature = "highlight"))]
 
 use std::fmt::Write;
 use std::path::Path;

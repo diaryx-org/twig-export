@@ -15,7 +15,7 @@ default = ["pdf", "network"]
 # toolchain. Without it the crate still emits `.typ`, which is where all the
 # interesting logic lives and where every golden test runs. Any Typst sets: a
 # template from Typst Universe, and the config's `raw.typst`.
-pdf = ["write-pdf", "language"]
+pdf = ["write-pdf", "language", "highlight"]
 # The parts of `pdf`, for a program that downloads its code, a web page.
 #
 # `typeset`: documents laid out, in the built-in templates and in data
@@ -24,6 +24,9 @@ pdf = ["write-pdf", "language"]
 typeset = ["dep:typst", "dep:typst-kit", "dep:typst-layout", "dep:typst-hyphenate", "dep:ttf-parser"]
 # `write-pdf`: and written as a PDF.
 write-pdf = ["typeset", "dep:typst-pdf"]
+# `highlight`: code highlighted here, with syntect. Without it a shelf is told
+# what highlights it (`fonts::Shelf::highlight_by`), which has this.
+highlight = ["typst?/highlight"]
 # `language`: the rest of Typst a template of someone else's may name, but for
 # what no build of twig-export has (`typst`, below).
 language = ["typst?/math", "typst?/json", "typst?/toml", "typst?/xml", "typst?/lorem", "typst?/raw-files", "typst?/cmyk-profile"]
@@ -33,7 +36,7 @@ svg = ["typeset", "dep:typst-svg"]
 # Typst's HTML export, via `typst-html`. Off by default, unlike `pdf`: Typst
 # itself calls HTML export "under active development and incomplete" and
 # refuses to compile to it without this flag set explicitly. See src/html.rs.
-html = ["dep:typst", "typst/html", "dep:typst-html", "dep:typst-kit", "dep:typst-hyphenate", "language"]
+html = ["dep:typst", "typst/html", "dep:typst-html", "dep:typst-kit", "dep:typst-hyphenate", "language", "highlight"]
 # Resolve `@preview/...` imports — Typst Universe templates and libraries —
 # the same way typst-cli does: local package data/cache directories first,
 # then a download from packages.typst.org cached under the system cache dir.
