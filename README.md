@@ -203,6 +203,8 @@ A program that downloads its code takes less of it: `typeset` lays documents
 out in the built-in templates and data templates, `write-pdf` writes them,
 and `language` is the rest of Typst a template of someone else's may name
 (math, the data loaders, symbols, CMYK's profile). `pdf` is all three.
+`typeset` alone reads an image no further than its size, and leaves decoding
+it to what draws the SVG it is in; `write-pdf` brings that too.
 `tests/lean.rs` holds the built-in templates to setting the same pages, glyph
 for glyph, with `language` and without.
 
