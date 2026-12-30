@@ -1,0 +1,278 @@
+classic paged sample 1: 290 glyphs, b830c6f5e8964c61
+classic paged sample contents 1: 632 glyphs, 01f85e947a47f361
+classic paged more 1: 390 glyphs, e9ebb1a8f4cb6fb4
+classic paged more contents 1: 730 glyphs, 18bfee3555facb6c
+classic paged long 1: 2850 glyphs, 11fe621e01289268
+classic paged long 2: 4929 glyphs, 0d440f94640dfbf7
+classic paged long 3: 3712 glyphs, bb674fe906abcd97
+classic paged long contents 1: 2268 glyphs, ba909ac2a5efb667
+classic paged long contents 2: 4929 glyphs, 0d440f94640dfbf7
+classic paged long contents 3: 4636 glyphs, dfaf6e42c58ba5d1
+classic paged dark sample 1: 290 glyphs, d4c2915d9b5f3918
+classic paged dark sample contents 1: 632 glyphs, 7c806a87ddd9d889
+classic paged dark more 1: 390 glyphs, 2df6ce3704c6f8cb
+classic paged dark more contents 1: 730 glyphs, 17e791ff9c928c4c
+classic paged dark long 1: 2850 glyphs, 6c91970c931fa1e4
+classic paged dark long 2: 4929 glyphs, 93262bc432e36289
+classic paged dark long 3: 3712 glyphs, f06eede4f9df3fa4
+classic paged dark long contents 1: 2268 glyphs, 8d4e3c8d98878f0d
+classic paged dark long contents 2: 4929 glyphs, 93262bc432e36289
+classic paged dark long contents 3: 4636 glyphs, 606899e992cf5c8f
+classic reflow sample 1: 289 glyphs, 99fb4b66fd75bec3
+classic reflow sample contents 1: 553 glyphs, 9960ff44c222748d
+classic reflow more 1: 389 glyphs, 705df24b05354af8
+classic reflow more contents 1: 649 glyphs, 564f8606147b7859
+classic reflow long 1: 11488 glyphs, 5e80a093806bbf20
+classic reflow long contents 1: 11752 glyphs, 52f6b3c93e44cdb2
+classic reflow dark sample 1: 289 glyphs, e887e8a7be7e59aa
+classic reflow dark sample contents 1: 553 glyphs, f9563271a514ea09
+classic reflow dark more 1: 389 glyphs, 93ffba2ce054e2c9
+classic reflow dark more contents 1: 649 glyphs, 6d846f74d9f4f5a7
+classic reflow dark long 1: 11488 glyphs, 91716a6ee5dfc763
+classic reflow dark long contents 1: 11752 glyphs, c9da18edcd632794
+modern paged sample 1: 294 glyphs, 9bcabafdea432d3a
+modern paged sample contents 1: 636 glyphs, 2728b395ad579761
+modern paged more 1: 394 glyphs, d716276e4d270f99
+modern paged more contents 1: 734 glyphs, 2d2746a6d33beab2
+modern paged long 1: 2359 glyphs, 425e37908a2adfb3
+modern paged long 2: 4410 glyphs, 049ad78385581fbb
+modern paged long 3: 4420 glyphs, fe4564fa22021c93
+modern paged long 4: 319 glyphs, 870d773359e82ec7
+modern paged long contents 1: 1917 glyphs, 9c63e8898b30d2e2
+modern paged long contents 2: 4410 glyphs, 049ad78385581fbb
+modern paged long contents 3: 4420 glyphs, fe4564fa22021c93
+modern paged long contents 4: 1103 glyphs, a19e99cfe6807eed
+modern paged dark sample 1: 294 glyphs, 607d252d2db40bdc
+modern paged dark sample contents 1: 636 glyphs, 90dbf95af4487e73
+modern paged dark more 1: 394 glyphs, d13b7474cdb6d9a6
+modern paged dark more contents 1: 734 glyphs, 84fb9822037f6397
+modern paged dark long 1: 2359 glyphs, 4875954bec689415
+modern paged dark long 2: 4410 glyphs, 7402e3f58084ed65
+modern paged dark long 3: 4420 glyphs, 32d833e940537ec9
+modern paged dark long 4: 319 glyphs, a39cce288447c1d9
+modern paged dark long contents 1: 1917 glyphs, 77852d8995f9b6e8
+modern paged dark long contents 2: 4410 glyphs, 7402e3f58084ed65
+modern paged dark long contents 3: 4420 glyphs, 32d833e940537ec9
+modern paged dark long contents 4: 1103 glyphs, 48e22fb67ba7cb7b
+modern reflow sample 1: 289 glyphs, d7d818618d7b92f6
+modern reflow sample contents 1: 592 glyphs, 1417153f246e9432
+modern reflow more 1: 389 glyphs, 793b6c979796faef
+modern reflow more contents 1: 690 glyphs, 2fcd966c739cd975
+modern reflow long 1: 11488 glyphs, b920a66824aba737
+modern reflow long contents 1: 11791 glyphs, 234966d00ec82cad
+modern reflow dark sample 1: 289 glyphs, 7ee36585cbc68b52
+modern reflow dark sample contents 1: 592 glyphs, cd1559ea19759eb0
+modern reflow dark more 1: 389 glyphs, 15eeeb1574914950
+modern reflow dark more contents 1: 690 glyphs, 2051cb364bfcf1ca
+modern reflow dark long 1: 11488 glyphs, 3d9cfab4b7fbded5
+modern reflow dark long contents 1: 11791 glyphs, 5ceb256ff1359e3d
+editorial paged sample 1: 290 glyphs, 855600ed88d6785e
+editorial paged sample contents 1: 608 glyphs, 9439d0aab01d4f1a
+editorial paged more 1: 390 glyphs, 9fb82ab11b270c66
+editorial paged more contents 1: 704 glyphs, 3c70cec8baec99d4
+editorial paged long 1: 2290 glyphs, a6c30c7ea927eeab
+editorial paged long 2: 4378 glyphs, 35d810adb3718731
+editorial paged long 3: 4369 glyphs, 4a8de0d115a74914
+editorial paged long 4: 455 glyphs, 6f5358af2eaf4d07
+editorial paged long contents 1: 1939 glyphs, 205a2a3dc1c0bc07
+editorial paged long contents 2: 4382 glyphs, a4fe524d3389b01d
+editorial paged long contents 3: 4369 glyphs, d15a120246b13000
+editorial paged long contents 4: 1120 glyphs, 28fff70b33b5573f
+editorial paged dark sample 1: 290 glyphs, c0321e038c570ab9
+editorial paged dark sample contents 1: 608 glyphs, bb915f3ec4d1c031
+editorial paged dark more 1: 390 glyphs, a1de388d76bfd28c
+editorial paged dark more contents 1: 704 glyphs, e2d3d92b0846ba9e
+editorial paged dark long 1: 2290 glyphs, 084a7678da87f6e8
+editorial paged dark long 2: 4378 glyphs, 7410e1a723651722
+editorial paged dark long 3: 4369 glyphs, a7fa2f1ca8c499d5
+editorial paged dark long 4: 455 glyphs, 60bdc46169318efc
+editorial paged dark long contents 1: 1939 glyphs, 220a42d12c306fbc
+editorial paged dark long contents 2: 4382 glyphs, 394ffc85e48695c0
+editorial paged dark long contents 3: 4369 glyphs, f2ae355e67fb3755
+editorial paged dark long contents 4: 1120 glyphs, 5a2bc382a066b34e
+editorial reflow sample 1: 289 glyphs, 0d8fd660cf1a8734
+editorial reflow sample contents 1: 568 glyphs, a621852eafd8e755
+editorial reflow more 1: 389 glyphs, f3533698374dd1b5
+editorial reflow more contents 1: 666 glyphs, d41ea83ad26896d8
+editorial reflow long 1: 11488 glyphs, 4049350db08e3c4b
+editorial reflow long contents 1: 11767 glyphs, 097d6e41b7885d52
+editorial reflow dark sample 1: 289 glyphs, a2479ce438d862d6
+editorial reflow dark sample contents 1: 568 glyphs, 913f1408199497f7
+editorial reflow dark more 1: 389 glyphs, 9c1cfe18d28a5722
+editorial reflow dark more contents 1: 666 glyphs, eed25913e7e19b51
+editorial reflow dark long 1: 11488 glyphs, d25c624fa5a40eb5
+editorial reflow dark long contents 1: 11767 glyphs, f8b933a10fe28af6
+mla paged sample 1: 331 glyphs, eb5e137dce4c2ba3
+mla paged sample contents 1: 631 glyphs, 917657f4c2903208
+mla paged more 1: 293 glyphs, 8d68172c5c82cf57
+mla paged more 2: 160 glyphs, d35257348c8a4035
+mla paged more contents 1: 591 glyphs, 4e7441611ffb5705
+mla paged more contents 2: 160 glyphs, d35257348c8a4035
+mla paged long 1: 912 glyphs, 4bf1ac0e0effe0d2
+mla paged long 2: 2110 glyphs, 349a15520169ffe5
+mla paged long 3: 2110 glyphs, af667bceb93c6267
+mla paged long 4: 2110 glyphs, 4b4563ffa3c8b6ba
+mla paged long 5: 2110 glyphs, 82f5431f8aa791a1
+mla paged long 6: 2110 glyphs, 49109e54bef70716
+mla paged long 7: 128 glyphs, 654decea2d7db171
+mla paged long contents 1: 876 glyphs, e3770c301ff69095
+mla paged long contents 2: 2110 glyphs, 349a15520169ffe5
+mla paged long contents 3: 2110 glyphs, af667bceb93c6267
+mla paged long contents 4: 2110 glyphs, 4b4563ffa3c8b6ba
+mla paged long contents 5: 2110 glyphs, 82f5431f8aa791a1
+mla paged long contents 6: 2110 glyphs, 49109e54bef70716
+mla paged long contents 7: 464 glyphs, d17bd49652e68e96
+mla paged dark sample 1: 331 glyphs, 0b35290c079db52c
+mla paged dark sample contents 1: 631 glyphs, 66bf050cb4c5113e
+mla paged dark more 1: 293 glyphs, 87150c7c51b1810d
+mla paged dark more 2: 160 glyphs, 3593f62cd6b6aa37
+mla paged dark more contents 1: 591 glyphs, 3bbb09011fc19b60
+mla paged dark more contents 2: 160 glyphs, 3593f62cd6b6aa37
+mla paged dark long 1: 912 glyphs, 03fb415ec46a0300
+mla paged dark long 2: 2110 glyphs, d78b039f01579d1c
+mla paged dark long 3: 2110 glyphs, bf1d2b4ee28a1bc0
+mla paged dark long 4: 2110 glyphs, f53a2174442771a3
+mla paged dark long 5: 2110 glyphs, 8db225f68dfa9478
+mla paged dark long 6: 2110 glyphs, 206d607629464929
+mla paged dark long 7: 128 glyphs, e5f77633ed1dac7f
+mla paged dark long contents 1: 876 glyphs, 25c5d0db4772f970
+mla paged dark long contents 2: 2110 glyphs, d78b039f01579d1c
+mla paged dark long contents 3: 2110 glyphs, bf1d2b4ee28a1bc0
+mla paged dark long contents 4: 2110 glyphs, f53a2174442771a3
+mla paged dark long contents 5: 2110 glyphs, 8db225f68dfa9478
+mla paged dark long contents 6: 2110 glyphs, 206d607629464929
+mla paged dark long contents 7: 464 glyphs, 4f9a8c33dd843564
+mla reflow sample 1: 294 glyphs, 135c9017ef5747c6
+mla reflow sample contents 1: 565 glyphs, 0bf073a0598f543a
+mla reflow more 1: 394 glyphs, 782ebd1a30b66048
+mla reflow more contents 1: 663 glyphs, 321261df23ea95b6
+mla reflow long 1: 11493 glyphs, ddb937a002a35a1b
+mla reflow long contents 1: 11764 glyphs, 59d67732535ac6bc
+mla reflow dark sample 1: 294 glyphs, 91f126dd71cd8c5b
+mla reflow dark sample contents 1: 565 glyphs, 61e7a0c6646e0427
+mla reflow dark more 1: 394 glyphs, 948026a303e10161
+mla reflow dark more contents 1: 663 glyphs, c5f80f4d4c10bd93
+mla reflow dark long 1: 11493 glyphs, 621526f27bad9056
+mla reflow dark long contents 1: 11764 glyphs, 3b900052f5d8ae2f
+apa paged sample 1: 46 glyphs, 4aab1afe378ddcd7
+apa paged sample 2: 290 glyphs, 3a096a6ead3557e4
+apa paged sample contents 1: 46 glyphs, 4aab1afe378ddcd7
+apa paged sample contents 2: 590 glyphs, f1ba2384df5c11fe
+apa paged more 1: 49 glyphs, 432b51c94b41aee5
+apa paged more 2: 390 glyphs, 3f8ffe3aead9156d
+apa paged more contents 1: 49 glyphs, 432b51c94b41aee5
+apa paged more contents 2: 669 glyphs, e0b02e7967e077bd
+apa paged more contents 3: 20 glyphs, 0acf9268f81e3706
+apa paged long 1: 46 glyphs, 4aab1afe378ddcd7
+apa paged long 2: 1039 glyphs, 315d4d68e89b0809
+apa paged long 3: 2101 glyphs, 33dabdae821f2674
+apa paged long 4: 2101 glyphs, 1cd897c12def81db
+apa paged long 5: 2101 glyphs, 2282beef0063504a
+apa paged long 6: 2101 glyphs, 02d82d737e33004b
+apa paged long 7: 2051 glyphs, 706e97343ad3f345
+apa paged long contents 1: 46 glyphs, 4aab1afe378ddcd7
+apa paged long contents 2: 1003 glyphs, 9b77e7073bf9fbe2
+apa paged long contents 3: 2101 glyphs, 33dabdae821f2674
+apa paged long contents 4: 2101 glyphs, 1cd897c12def81db
+apa paged long contents 5: 2101 glyphs, 2282beef0063504a
+apa paged long contents 6: 2101 glyphs, 02d82d737e33004b
+apa paged long contents 7: 2101 glyphs, 3455e4a25715ddbe
+apa paged long contents 8: 287 glyphs, fa483b9aafff3880
+apa paged dark sample 1: 46 glyphs, 55bdbf2e2ff761c1
+apa paged dark sample 2: 290 glyphs, fbf61f86b297a823
+apa paged dark sample contents 1: 46 glyphs, 55bdbf2e2ff761c1
+apa paged dark sample contents 2: 590 glyphs, dc8306854f737ad6
+apa paged dark more 1: 49 glyphs, e2757389990d9a4e
+apa paged dark more 2: 390 glyphs, 6135a9894e6d6f4c
+apa paged dark more contents 1: 49 glyphs, e2757389990d9a4e
+apa paged dark more contents 2: 669 glyphs, c6002ae1acc91917
+apa paged dark more contents 3: 20 glyphs, babe5893ebfb8baa
+apa paged dark long 1: 46 glyphs, 55bdbf2e2ff761c1
+apa paged dark long 2: 1039 glyphs, 67d6bd564d7833df
+apa paged dark long 3: 2101 glyphs, 08bd52b807df63ed
+apa paged dark long 4: 2101 glyphs, a0cc242fb3d4a688
+apa paged dark long 5: 2101 glyphs, 19a4cbe2e4a48425
+apa paged dark long 6: 2101 glyphs, ac976f78760f39a6
+apa paged dark long 7: 2051 glyphs, 808c75744fdff7c2
+apa paged dark long contents 1: 46 glyphs, 55bdbf2e2ff761c1
+apa paged dark long contents 2: 1003 glyphs, f5ebf4cb8312dda5
+apa paged dark long contents 3: 2101 glyphs, 08bd52b807df63ed
+apa paged dark long contents 4: 2101 glyphs, a0cc242fb3d4a688
+apa paged dark long contents 5: 2101 glyphs, 19a4cbe2e4a48425
+apa paged dark long contents 6: 2101 glyphs, ac976f78760f39a6
+apa paged dark long contents 7: 2101 glyphs, 82201a19fa86adf1
+apa paged dark long contents 8: 287 glyphs, 64833d70ac1398f8
+apa reflow sample 1: 289 glyphs, 1657935960ba3dcb
+apa reflow sample contents 1: 560 glyphs, fbe87c7606b9875b
+apa reflow more 1: 389 glyphs, 73d342ca19dccaf6
+apa reflow more contents 1: 658 glyphs, c7f31f1396888f95
+apa reflow long 1: 11488 glyphs, 065f03866974010e
+apa reflow long contents 1: 11759 glyphs, 3311b82ed294359c
+apa reflow dark sample 1: 289 glyphs, 3c07217e6202c152
+apa reflow dark sample contents 1: 560 glyphs, 78d3a506aa68249c
+apa reflow dark more 1: 389 glyphs, 02463fc182b79c03
+apa reflow dark more contents 1: 658 glyphs, 0adcc048d16a75f2
+apa reflow dark long 1: 11488 glyphs, d98c028578a6a28b
+apa reflow dark long contents 1: 11759 glyphs, 53d4c3108f7f25ed
+manuscript paged sample 1: 204 glyphs, d30bdd048d299857
+manuscript paged sample 2: 145 glyphs, a383c6c57652ea02
+manuscript paged sample contents 1: 504 glyphs, 8aa82662ff9d542d
+manuscript paged sample contents 2: 145 glyphs, a383c6c57652ea02
+manuscript paged more 1: 249 glyphs, 91df934f6671ce71
+manuscript paged more 2: 191 glyphs, b68db09a87553fa0
+manuscript paged more contents 1: 481 glyphs, 0f4d3ef3c08cd376
+manuscript paged more contents 2: 89 glyphs, 0828fca3a2137a76
+manuscript paged more contents 3: 191 glyphs, 946c4443917e303b
+manuscript paged long 1: 206 glyphs, c86433e1d9a0f6e7
+manuscript paged long 2: 642 glyphs, 96bcb151a1e9698f
+manuscript paged long 3: 2132 glyphs, 78767cd8cfea3169
+manuscript paged long 4: 2132 glyphs, 9aaeb1c1e95c47fc
+manuscript paged long 5: 2132 glyphs, cfd47e8d31ddd461
+manuscript paged long 6: 2132 glyphs, e820601ea2845d28
+manuscript paged long 7: 2132 glyphs, 02775858675fb3b9
+manuscript paged long 8: 234 glyphs, f55f28d651336f19
+manuscript paged long contents 1: 506 glyphs, c4f8bed3f1ebe04d
+manuscript paged long contents 2: 642 glyphs, 96bcb151a1e9698f
+manuscript paged long contents 3: 2132 glyphs, 78767cd8cfea3169
+manuscript paged long contents 4: 2132 glyphs, 9aaeb1c1e95c47fc
+manuscript paged long contents 5: 2132 glyphs, cfd47e8d31ddd461
+manuscript paged long contents 6: 2132 glyphs, e820601ea2845d28
+manuscript paged long contents 7: 2132 glyphs, 02775858675fb3b9
+manuscript paged long contents 8: 234 glyphs, f55f28d651336f19
+manuscript paged dark sample 1: 204 glyphs, a9c37722c67d1230
+manuscript paged dark sample 2: 145 glyphs, d654ec7524b1682a
+manuscript paged dark sample contents 1: 504 glyphs, f88e72cd317e34f3
+manuscript paged dark sample contents 2: 145 glyphs, d654ec7524b1682a
+manuscript paged dark more 1: 249 glyphs, 74f57c23408517a2
+manuscript paged dark more 2: 191 glyphs, 73b5bf2c51c43e48
+manuscript paged dark more contents 1: 481 glyphs, 7cbcfd1ee6a981b3
+manuscript paged dark more contents 2: 89 glyphs, 84f7096ff0df76c0
+manuscript paged dark more contents 3: 191 glyphs, 401caa4ca0b7e47b
+manuscript paged dark long 1: 206 glyphs, 70a4c9d5dab35614
+manuscript paged dark long 2: 642 glyphs, c18f5a74b03b5b9b
+manuscript paged dark long 3: 2132 glyphs, 436e733aaf33128d
+manuscript paged dark long 4: 2132 glyphs, c0176f7b47df8718
+manuscript paged dark long 5: 2132 glyphs, d01b059c17cf4505
+manuscript paged dark long 6: 2132 glyphs, b99b4f0ff9c58154
+manuscript paged dark long 7: 2132 glyphs, 8227ac0958979615
+manuscript paged dark long 8: 234 glyphs, f3185dd3023d1989
+manuscript paged dark long contents 1: 506 glyphs, 115c341e37f9e5e3
+manuscript paged dark long contents 2: 642 glyphs, c18f5a74b03b5b9b
+manuscript paged dark long contents 3: 2132 glyphs, 436e733aaf33128d
+manuscript paged dark long contents 4: 2132 glyphs, c0176f7b47df8718
+manuscript paged dark long contents 5: 2132 glyphs, d01b059c17cf4505
+manuscript paged dark long contents 6: 2132 glyphs, b99b4f0ff9c58154
+manuscript paged dark long contents 7: 2132 glyphs, 8227ac0958979615
+manuscript paged dark long contents 8: 234 glyphs, f3185dd3023d1989
+manuscript reflow sample 1: 290 glyphs, b6547a09aab25907
+manuscript reflow sample contents 1: 561 glyphs, ccef4bc5ef09d314
+manuscript reflow more 1: 390 glyphs, 0901829ae103f14e
+manuscript reflow more contents 1: 659 glyphs, c9fc16027e6d8062
+manuscript reflow long 1: 11489 glyphs, c5f95d768cd8d3f6
+manuscript reflow long contents 1: 11760 glyphs, 47c394294971e05a
+manuscript reflow dark sample 1: 290 glyphs, a10db3ffd58a5a86
+manuscript reflow dark sample contents 1: 561 glyphs, 1a5aca18233db98d
+manuscript reflow dark more 1: 390 glyphs, 00fcbc6a908cbacb
+manuscript reflow dark more contents 1: 659 glyphs, 3b683dd2aea20655
+manuscript reflow dark long 1: 11489 glyphs, 19bfbb19ede2c9c7
+manuscript reflow dark long contents 1: 11760 glyphs, 6ab00df1d9dc83fb

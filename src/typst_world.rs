@@ -46,7 +46,7 @@ pub struct Packages {
 
 impl Packages {
     /// The built-in templates, and the packages in each of `dirs`.
-    #[cfg(feature = "pdf")]
+    #[cfg(feature = "typeset")]
     pub fn new(dirs: impl IntoIterator<Item = PathBuf>) -> Self {
         Packages {
             dirs: dirs.into_iter().collect(),
@@ -57,14 +57,14 @@ impl Packages {
     /// These, and the data templates in `dir`, a file each
     /// ([`crate::data`]): read again for each document set, so a template
     /// being edited shows as it was last saved.
-    #[cfg(feature = "pdf")]
+    #[cfg(feature = "typeset")]
     pub fn with_data(mut self, dir: impl Into<PathBuf>) -> Self {
         self.data = Some(dir.into());
         self
     }
 
     /// The folders searched, in order.
-    #[cfg(feature = "pdf")]
+    #[cfg(feature = "typeset")]
     pub fn dirs(&self) -> &[PathBuf] {
         &self.dirs
     }
@@ -172,6 +172,7 @@ pub(crate) struct ExportWorld {
 impl ExportWorld {
     /// A world over `typ` whose relative paths resolve against the working
     /// directory.
+    #[cfg(any(feature = "write-pdf", feature = "html", test))]
     pub(crate) fn new(typ: &str, features: Features) -> Self {
         let cwd = std::env::current_dir().unwrap_or_else(|_| ".".into());
         Self::rooted(typ, features, &cwd)
@@ -180,6 +181,7 @@ impl ExportWorld {
     /// A world over `typ` whose relative paths resolve against `root`: the
     /// document's own folder, for an editor that has a document open
     /// wherever it was launched.
+    #[cfg(any(feature = "write-pdf", feature = "html", test))]
     pub(crate) fn rooted(typ: &str, features: Features, root: &Path) -> Self {
         Self::with_fonts(typ, features, root, Arc::new(Fonts::read(fonts())))
     }
@@ -213,14 +215,14 @@ impl ExportWorld {
     }
 
     /// This world, finding packages in `packages`.
-    #[cfg(feature = "pdf")]
+    #[cfg(feature = "typeset")]
     pub(crate) fn with_packages(mut self, packages: Packages) -> Self {
         self.packages = packages;
         self
     }
 
     /// This world, its `datetime.today()` `today`.
-    #[cfg(feature = "pdf")]
+    #[cfg(feature = "typeset")]
     pub(crate) fn with_today(mut self, today: Option<Datetime>) -> Self {
         self.today = today;
         self
@@ -229,7 +231,7 @@ impl ExportWorld {
     /// This world, reading `files` (each a path from the project's root,
     /// and its bytes) before any file on disk: the pictures a host found
     /// itself.
-    #[cfg(feature = "pdf")]
+    #[cfg(feature = "typeset")]
     pub(crate) fn with_files(mut self, files: &[(String, std::sync::Arc<[u8]>)]) -> Self {
         for (path, bytes) in files {
             if let Ok(vpath) = VirtualPath::new(path) {
@@ -242,14 +244,14 @@ impl ExportWorld {
     }
 
     /// The generated source, whose spans the elements it calls carry.
-    #[cfg(feature = "pdf")]
+    #[cfg(feature = "typeset")]
     pub(crate) fn main_source(&self) -> &Source {
         &self.main
     }
 
     /// Once compiled: an error if a font is still to be fetched, else
     /// whether one was done without ([`Fonts::settle`]).
-    #[cfg(feature = "pdf")]
+    #[cfg(feature = "typeset")]
     pub(crate) fn settle(&self) -> anyhow::Result<bool> {
         self.fonts.settle(&self.missed)
     }
@@ -338,6 +340,10 @@ impl World for ExportWorld {
         self.fonts.hyphenation(lang, &self.missed)
     }
 
+    fn segments(&self) -> Option<Bytes> {
+        self.fonts.segments(&self.missed)
+    }
+
     /// The date the caller gave, the same whatever the offset; `None`, by
     /// default, means "no reproducible clock", which makes
     /// `#datetime.today()` an error rather than silently baking today's date
@@ -355,7 +361,7 @@ impl World for ExportWorld {
 /// If a rebase of the fork drops either patch, this stops compiling; if
 /// `compile_with` stops laying out the body, or a glyph stops carrying its
 /// span, it fails.
-#[cfg(all(test, feature = "pdf"))]
+#[cfg(all(test, feature = "typeset"))]
 mod fork_tests {
     use super::*;
     use typst::comemo::Track;

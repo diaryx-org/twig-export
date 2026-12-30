@@ -23,13 +23,18 @@
 //! set without it then, in whatever face is next, and their layouts say so
 //! ([`crate::pdf::Layout::short`]).
 //!
-//! Two more things Typst has built in are files beside the fonts, wanted and
+//! Three more things Typst has built in are files beside the fonts, wanted and
 //! given as they are: the syntaxes that code is highlighted with
-//! ([`SYNTAXES`], for code in a language it names), and each language's
-//! patterns for hyphenating it (`hyphen-en.bin`, for justified text in it).
+//! ([`SYNTAXES`], for code in a language it names), each language's
+//! patterns for hyphenating it (`hyphen-en.bin`, for justified text in it),
+//! and the models by which lines of Burmese, Khmer, Lao and Thai are broken
+//! ([`SEGMENTS`], for text in one of them).
+//!
+//! What one program has on its shelf another can be given: its
+//! [catalogue](Shelf::catalog) and the files [given](Shelf::given) to it.
 //!
 //! A program that sets only through a shelf does not link the embedded
-//! fonts, syntaxes or patterns: nothing it calls reads them.
+//! fonts, syntaxes, patterns or models: nothing it calls reads them.
 
 use std::collections::{BTreeSet, HashMap};
 use std::fmt;
@@ -45,6 +50,9 @@ use typst_kit::fonts::FontStore;
 
 /// The file of every syntax code is highlighted with.
 pub const SYNTAXES: &str = "syntaxes.bin";
+
+/// The file of the models lines of Burmese, Khmer, Lao and Thai are broken by.
+pub const SEGMENTS: &str = "segments.bin";
 
 /// The file of the patterns `lang` is hyphenated with.
 fn patterns_of(lang: Lang) -> String {
@@ -65,8 +73,8 @@ struct Entry {
     syntaxes: BTreeSet<String>,
 }
 
-/// The fonts, the syntaxes and the hyphenation patterns Typst ships with, as
-/// files. The fonts: each one's name, by its PostScript
+/// The fonts, the syntaxes, the hyphenation patterns and the line break models
+/// Typst ships with, as files. The fonts: each one's name, by its PostScript
 /// name (`LibertinusSerif-Regular.otf`), and its bytes. In the order a
 /// document finds them in.
 pub fn embedded() -> Vec<(String, Vec<u8>)> {
@@ -84,7 +92,10 @@ pub fn embedded() -> Vec<(String, Vec<u8>)> {
             };
             (format!("{name}.{kind}"), data)
         })
-        .chain([(SYNTAXES.to_owned(), RawSyntax::embedded().to_dump())])
+        .chain([
+            (SYNTAXES.to_owned(), RawSyntax::embedded().to_dump()),
+            (SEGMENTS.to_owned(), typst::text::SEGMENTS.to_vec()),
+        ])
         .chain(Lang::ALL.map(|l| (patterns_of(l), l.patterns().to_vec())))
         .collect()
 }
@@ -116,6 +127,8 @@ pub fn catalog<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> Stri
 pub struct Shelf(Arc<Inner>);
 
 struct Inner {
+    /// As it was read.
+    catalog: String,
     book: LazyHash<FontBook>,
     files: Vec<String>,
     /// Their lengths.
@@ -175,6 +188,7 @@ impl Shelf {
             data: HashMap::new(),
         };
         Ok(Shelf(Arc::new(Inner {
+            catalog: catalog.to_owned(),
             book: LazyHash::new(book),
             files,
             sizes,
@@ -219,6 +233,26 @@ impl Shelf {
     /// too. `None` until it is, and wanted from here on.
     pub fn read(&self, file: &str) -> Option<Bytes> {
         self.data(self.at(file)?, &Mutex::default())
+    }
+
+    /// The catalogue it was made of.
+    pub fn catalog(&self) -> &str {
+        &self.0.catalog
+    }
+
+    /// The files given, each its name and its bytes, in the catalogue's order.
+    pub fn given(&self) -> Vec<(String, Bytes)> {
+        let state = self.state();
+        let bytes = |at: usize| {
+            state.data.get(&at).cloned().or_else(|| {
+                let font = self.0.places.iter().position(|&(of, _)| of == at)?;
+                Some(state.fonts[font].as_ref()?.data().clone())
+            })
+        };
+        (self.0.files.iter().enumerate())
+            .filter(|&(at, _)| state.files[at] == File::Given)
+            .filter_map(|(at, name)| Some((name.clone(), bytes(at)?)))
+            .collect()
     }
 
     /// Whether [`SYNTAXES`] has one that code calls `lang`.
@@ -290,7 +324,8 @@ impl State {
     }
 }
 
-/// Where a world's fonts are, and its syntaxes and hyphenation patterns.
+/// Where a world's fonts are, and its syntaxes, hyphenation patterns and line
+/// break models.
 pub(crate) enum Fonts {
     /// In the program or on its disk, read as they are asked for. What is in
     /// the program is named here alone, so that one with no such world does
@@ -299,6 +334,7 @@ pub(crate) enum Fonts {
         store: FontStore,
         syntaxes: fn() -> RawSyntax,
         patterns: fn(Lang) -> &'static [u8],
+        segments: fn() -> &'static [u8],
     },
     Shelf(Shelf),
 }
@@ -317,6 +353,7 @@ impl Fonts {
             store,
             syntaxes: RawSyntax::embedded,
             patterns: Lang::patterns,
+            segments: || typst::text::SEGMENTS,
         }
     }
 
@@ -343,6 +380,14 @@ impl Fonts {
         match self {
             Fonts::Read { patterns, .. } => Some(Bytes::new(patterns(lang))),
             Fonts::Shelf(shelf) => shelf.data(shelf.at(&patterns_of(lang))?, missed),
+        }
+    }
+
+    /// The line break models, or a note of them in `missed`.
+    pub(crate) fn segments(&self, missed: &Mutex<Missed>) -> Option<Bytes> {
+        match self {
+            Fonts::Read { segments, .. } => Some(Bytes::new(segments())),
+            Fonts::Shelf(shelf) => shelf.data(shelf.at(SEGMENTS)?, missed),
         }
     }
 
@@ -395,7 +440,7 @@ impl fmt::Display for Missing {
 
 impl std::error::Error for Missing {}
 
-#[cfg(all(test, feature = "svg"))]
+#[cfg(all(test, feature = "svg", feature = "language"))]
 mod tests {
     use std::path::Path;
 
@@ -456,6 +501,7 @@ mod tests {
             "LibertinusSerif-Regular.otf",
             "DejaVuSansMono.ttf",
             SYNTAXES,
+            SEGMENTS,
             "hyphen-en.bin",
         ] {
             assert!(names.contains(name), "{names:?}");
@@ -550,6 +596,47 @@ mod tests {
         assert_eq!(turns, [[SYNTAXES]]);
         assert!(shelf.read(SYNTAXES).is_some());
         assert!(shelf.highlights("Rust") && shelf.highlights("rs"));
+    }
+
+    const THAI: &str = "#set page(width: 3cm)\nภาษาไทยภาษาไทยภาษาไทยภาษาไทยภาษาไทยภาษาไทย\n";
+
+    /// And its lines are broken by them: without, there is nowhere in it to.
+    #[test]
+    fn text_with_no_spaces_wants_the_models_it_is_broken_by() {
+        let (shelf, files) = shelf();
+        let (layout, turns) = fetch(&shelf, &files, THAI);
+        assert!(turns.iter().flatten().any(|f| f == SEGMENTS), "{turns:?}");
+        let lines = |l: &Layout| {
+            let page = l.pages().remove(0);
+            let ys = page.glyphs.iter().map(|g| g.baseline as i64);
+            ys.collect::<BTreeSet<_>>().len()
+        };
+        assert!(lines(&layout) > 1);
+        let (shelf, files) = self::shelf();
+        for (name, data) in files.into_iter().filter(|(n, _)| n != SEGMENTS) {
+            shelf.give(&name, data);
+        }
+        shelf.lose(SEGMENTS);
+        let plain = lay_out(&Typesetter::shelved(shelf), THAI).expect("set without");
+        assert!(plain.short());
+        assert_eq!(lines(&plain), 1);
+    }
+
+    /// A shelf made of another's catalogue and files sets as the other does,
+    /// and wants no more.
+    #[test]
+    fn a_shelf_is_handed_on() {
+        let (shelf, files) = shelf();
+        let (layout, _) = fetch(&shelf, &files, RUST);
+        let given = shelf.given();
+        assert!(given.iter().any(|(n, _)| n == SYNTAXES));
+        assert!(given.len() < files.len());
+        let other = Shelf::new(shelf.catalog()).expect("a shelf");
+        for (name, data) in given {
+            assert!(other.give(&name, data), "{name}");
+        }
+        let again = lay_out(&Typesetter::shelved(other), RUST).expect("nothing wanted");
+        assert_eq!(again.svg(), layout.svg());
     }
 
     #[test]

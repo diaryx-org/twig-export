@@ -442,6 +442,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e5e8f6c15a24b9a3ee5efec809ccd006d3b30e8b3bb63c39af737c7f87daa1d"
 
 [[package]]
+name = "embedded-io"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef1a6892d9eef45c8fa6b9e0086428a2cca8491aca8f787c534a3d6d0bcb3ced"
+
+[[package]]
+name = "embedded-io"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
+
+[[package]]
 name = "enum-ordinalize"
 version = "4.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1470,6 +1482,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6764c3b5dd454e283a30e6dfe78e9b31096d9e32036b5d1eaac7a6119ccb9a24"
 dependencies = [
  "cobs",
+ "embedded-io 0.4.0",
+ "embedded-io 0.6.1",
  "serde",
 ]
 
@@ -2315,7 +2329,7 @@ checksum = "6af6ae20167a9ece4bcb41af5b80f8a1f1df981f6391189ce00fd257af04126a"
 [[package]]
 name = "typst"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "arrayvec",
  "comemo",
@@ -2344,7 +2358,7 @@ dependencies = [
 [[package]]
 name = "typst-eval"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "comemo",
  "ecow",
@@ -2363,7 +2377,7 @@ dependencies = [
 [[package]]
 name = "typst-html"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "az",
  "bumpalo",
@@ -2385,12 +2399,12 @@ dependencies = [
 [[package]]
 name = "typst-hyphenate"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 
 [[package]]
 name = "typst-kit"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "dirs",
  "ecow",
@@ -2418,7 +2432,7 @@ dependencies = [
 [[package]]
 name = "typst-layout"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "az",
  "bumpalo",
@@ -2453,7 +2467,7 @@ dependencies = [
 [[package]]
 name = "typst-library"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "arrayvec",
  "az",
@@ -2514,7 +2528,7 @@ dependencies = [
 [[package]]
 name = "typst-macros"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -2525,7 +2539,7 @@ dependencies = [
 [[package]]
 name = "typst-pdf"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "az",
  "bytemuck",
@@ -2553,7 +2567,7 @@ dependencies = [
 [[package]]
 name = "typst-realize"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "arrayvec",
  "bumpalo",
@@ -2571,7 +2585,7 @@ dependencies = [
 [[package]]
 name = "typst-svg"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "base64",
  "comemo",
@@ -2595,7 +2609,7 @@ dependencies = [
 [[package]]
 name = "typst-syntax"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "ecow",
  "rustc-hash",
@@ -2613,7 +2627,7 @@ dependencies = [
 [[package]]
 name = "typst-timing"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "parking_lot",
  "serde",
@@ -2623,7 +2637,7 @@ dependencies = [
 [[package]]
 name = "typst-utils"
 version = "0.15.1"
-source = "git+https://github.com/diaryx-org/typst?branch=twig#4348a8390bc1ffce3d6a3bba2f7b4df53d359f64"
+source = "git+https://github.com/diaryx-org/typst?branch=twig#9eb9fc781ba792db4be5c90b92fc45fc4452b9dc"
 dependencies = [
  "libm",
  "once_cell",

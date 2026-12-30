@@ -47,7 +47,7 @@ pub const WORDS: &str = "_twig";
 
 /// A run of the author's text, set as Typst content rather than markup: the
 /// text, the byte of the source it starts at, and whether it is code.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Word {
     pub text: String,
     pub at: usize,
@@ -57,7 +57,7 @@ pub struct Word {
 /// Code, set as Typst's raw text: its language, whether it is a block, and
 /// the byte of the source each of its lines (`text` split at `\n`) starts
 /// at, so that a glyph on any line leads back to its own byte.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Code {
     pub lang: Option<String>,
     pub block: bool,

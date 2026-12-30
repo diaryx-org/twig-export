@@ -199,6 +199,13 @@ The `pdf` feature links the Typst compiler in-process, so a single binary
 produces PDF with no external toolchain. Without it the crate still emits
 `.typ`, which is where all the logic worth testing lives.
 
+A program that downloads its code takes less of it: `typeset` lays documents
+out in the built-in templates and data templates, `write-pdf` writes them,
+and `language` is the rest of Typst a template of someone else's may name
+(math, the data loaders, symbols, CMYK's profile). `pdf` is all three.
+`tests/lean.rs` holds the built-in templates to setting the same pages, glyph
+for glyph, with `language` and without.
+
 The `html` feature does the same through Typst's own HTML backend
 (`-o out.html`), but is opt-in rather than default: Typst calls that backend
 "under active development and incomplete," and it silently drops the

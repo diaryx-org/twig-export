@@ -34,7 +34,12 @@
 // With every feature on, since a link into a module resolves only where its
 // feature is.
 #![cfg_attr(
-    all(feature = "html", feature = "network", feature = "svg"),
+    all(
+        feature = "pdf",
+        feature = "html",
+        feature = "network",
+        feature = "svg"
+    ),
     deny(rustdoc::broken_intra_doc_links)
 )]
 
@@ -48,21 +53,21 @@ pub mod style;
 pub mod templates;
 pub mod typst_emit;
 
-#[cfg(any(feature = "pdf", feature = "html"))]
+#[cfg(any(feature = "typeset", feature = "html"))]
 mod typst_world;
 
-#[cfg(any(feature = "pdf", feature = "html"))]
+#[cfg(any(feature = "typeset", feature = "html"))]
 // A world reads its fonts through it, but only a typesetter has a shelf.
-#[cfg_attr(not(feature = "pdf"), allow(dead_code))]
+#[cfg_attr(not(feature = "typeset"), allow(dead_code))]
 pub mod fonts;
 
-#[cfg(feature = "pdf")]
+#[cfg(feature = "typeset")]
 pub mod pdf;
 
-#[cfg(feature = "pdf")]
+#[cfg(feature = "typeset")]
 pub mod drawing;
 
-#[cfg(feature = "pdf")]
+#[cfg(feature = "typeset")]
 pub mod tiles;
 
 #[cfg(feature = "install")]
@@ -94,7 +99,10 @@ pub struct Rendered {
 
 /// What [`render_words`] produced: the Typst source with a hole for each run
 /// of the author's text, the words that fill them, and where each top-level
-/// block of the source starts. See [`typst_emit::emit_words`].
+/// block of the source starts. See [`typst_emit::emit_words`]. Plain data, so
+/// that a document rendered in one program can be set in another
+/// ([`fonts::Shelf::given`]).
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Words {
     pub typst: String,
     pub words: Vec<typst_emit::Word>,
@@ -105,6 +113,7 @@ pub struct Words {
     /// The files the source reads that are no file on disk: the pictures a
     /// host handed over ([`Hooks::picture`]) and those written into the
     /// document as `data:` URLs, each at its path in the source.
+    #[serde(with = "files")]
     pub files: Vec<(String, Arc<[u8]>)>,
     /// The objects, by their numbers: each a picture, a formula the host
     /// drew ([`Hooks::formula`]), or the room left under a block
@@ -113,8 +122,29 @@ pub struct Words {
     pub objects: Vec<Object>,
 }
 
+/// [`Words::files`] as data, each file's bytes as base64.
+mod files {
+    use std::sync::Arc;
+
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
+
+    type Files = Vec<(String, Arc<[u8]>)>;
+
+    pub fn serialize<S: Serializer>(files: &Files, to: S) -> Result<S::Ok, S::Error> {
+        to.collect_seq(files.iter().map(|(at, data)| (at, STANDARD.encode(data))))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Files, D::Error> {
+        Vec::<(String, String)>::deserialize(from)?
+            .into_iter()
+            .map(|(at, data)| Ok((at, STANDARD.decode(data).map_err(D::Error::custom)?.into())))
+            .collect()
+    }
+}
+
 /// One of [`Words::objects`].
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Object {
     /// The bytes of the source it was set from.
     pub source: Range<usize>,

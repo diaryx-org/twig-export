@@ -4,7 +4,8 @@
 //! Linking means `twig-export doc.md -o out.pdf` works from a single binary
 //! with no `typst` on `PATH` and no version skew between what we emit and what
 //! compiles it. The cost is a large dependency tree and a pinned Typst
-//! version, which is why this whole module sits behind the `pdf` feature: the
+//! version, which is why this whole module sits behind the `typeset` feature
+//! (and what writes a PDF behind `write-pdf`; `pdf` is both, and more): the
 //! AST→Typst mapping — all of the logic worth testing — builds and tests
 //! without it.
 //!
@@ -32,7 +33,9 @@ use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
 
-use anyhow::{Result, anyhow, bail};
+#[cfg(feature = "write-pdf")]
+use anyhow::anyhow;
+use anyhow::{Result, bail};
 use typst::comemo::Track;
 use typst::diag::{At, SourceResult, Warned};
 use typst::foundations::{Array, Context, Func, NativeElement, Value};
@@ -50,6 +53,7 @@ use crate::typst_world::{ExportWorld, embedded, fonts};
 
 /// Compile Typst source to PDF bytes, its relative paths (pictures)
 /// resolved against the working directory.
+#[cfg(feature = "write-pdf")]
 pub fn compile(typ: &str) -> Result<Vec<u8>> {
     let world = ExportWorld::new(typ, Features::default());
     write(&checked(&world, typst::compile(&world))?)
@@ -57,6 +61,7 @@ pub fn compile(typ: &str) -> Result<Vec<u8>> {
 
 /// Compile Typst source to PDF bytes, its relative paths resolved against
 /// `root`: the folder of the document it was rendered from.
+#[cfg(feature = "write-pdf")]
 pub fn compile_in(typ: &str, root: &Path) -> Result<Vec<u8>> {
     let world = ExportWorld::rooted(typ, Features::default(), root);
     write(&checked(&world, typst::compile(&world))?)
@@ -132,6 +137,7 @@ impl Typesetter {
 
     /// Typst source as PDF bytes, its relative paths resolved against
     /// `root`, as [`compile_in`] sets it.
+    #[cfg(feature = "write-pdf")]
     pub fn pdf(&self, typ: &str, root: &Path) -> Result<Vec<u8>> {
         write(&self.set(typ, root)?)
     }
@@ -194,6 +200,7 @@ impl Typesetter {
     /// and check the two set alike, with the sample's words where the
     /// sample has them: what makes a template one an editor can set and
     /// edit on. An error says what failed, where.
+    #[cfg(feature = "write-pdf")]
     pub fn check(&self, template: &str, layouts: &[String]) -> Result<()> {
         use crate::templates::SAMPLE;
         let format = twig_markdown::format();
@@ -244,6 +251,7 @@ impl Typesetter {
         Ok(())
     }
 
+    #[cfg(any(feature = "write-pdf", feature = "svg"))]
     fn set(&self, typ: &str, root: &Path) -> Result<PagedDocument> {
         let world = self.world(typ, root);
         let set = typst::compile(&world);
@@ -352,6 +360,7 @@ impl Layout {
     }
 
     /// The pages as PDF bytes.
+    #[cfg(feature = "write-pdf")]
     pub fn pdf(&self) -> Result<Vec<u8>> {
         write(&self.document)
     }
@@ -572,6 +581,7 @@ fn checked(
     }
 }
 
+#[cfg(feature = "write-pdf")]
 fn write(document: &PagedDocument) -> Result<Vec<u8>> {
     typst_pdf::pdf(document, &typst_pdf::PdfOptions::default())
         .map_err(|e| anyhow!("PDF writing failed: {e:?}"))
@@ -602,6 +612,7 @@ mod tests {
         assert_eq!(count(book), count(plain.fonts.book()) + 1);
     }
 
+    #[cfg(feature = "write-pdf")]
     #[test]
     fn a_typesetter_sets_what_compile_in_sets() {
         let ts = Typesetter::new();
@@ -612,6 +623,7 @@ mod tests {
         assert_eq!(ts.pdf(DOC, root).unwrap(), compile_in(DOC, root).unwrap());
     }
 
+    #[cfg(feature = "write-pdf")]
     #[test]
     fn a_typesetter_says_why_it_cannot_set() {
         let err = Typesetter::new()
