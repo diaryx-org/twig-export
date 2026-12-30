@@ -29,7 +29,7 @@ write-pdf = ["typeset", "dep:typst-pdf"]
 highlight = ["typst?/highlight"]
 # `language`: the rest of Typst a template of someone else's may name, but for
 # what no build of twig-export has (`typst`, below).
-language = ["typst?/math", "typst?/json", "typst?/toml", "typst?/xml", "typst?/lorem", "typst?/raw-files", "typst?/cmyk-profile"]
+language = ["typst?/math", "typst?/regex", "typst?/json", "typst?/toml", "typst?/xml", "typst?/lorem", "typst?/raw-files", "typst?/cmyk-profile"]
 # `pdf::Typesetter::svg`: each page as an SVG, for a preview to draw what the
 # PDF will be without reading the PDF back.
 svg = ["typeset", "dep:typst-svg"]
